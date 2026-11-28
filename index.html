@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tayabas City Local Public Museum — Modernized Heritage 3D Walkthrough</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #14110f;
+      user-select: none;
+    }
+    .font-serif-museum { font-family: 'Playfair Display', Georgia, serif; }
+    #canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      cursor: grab;
+    }
+    #canvas-container.dragging { cursor: grabbing; }
+    #canvas-container.hovering-art { cursor: pointer; }
+
+    /* Warm Heritage Dark-Glass HUD */
+    .glass-heritage {
+      background: rgba(24, 19, 16, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(217, 179, 130, 0.22);
+    }
+    .glass-modal {
+      background: rgba(20, 17, 15, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(217, 179, 130, 0.28);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(217, 179, 130, 0.35); border-radius: 999px; }
+
+    #fps-crosshair {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(251, 191, 36, 0.9);
+      box-shadow: 0 0 0 2px rgba(20, 17, 15, 0.7);
+      pointer-events: none; z-index: 25; display: none;
+    }
+  </style>
+</head>
+<body class="text-stone-100">
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+  <div id="fps-crosshair"></div>
+
+  <!-- ===================================================================== -->
+  <!-- WELCOME OVERLAY                                                       -->
+  <!-- ===================================================================== -->
+  <div id="splash-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-stone-950/92 via-stone-900/88 to-teal-950/88 backdrop-blur-md transition-opacity duration-600">
+    <div class="max-w-2xl w-full rounded-3xl glass-heritage p-6 sm:p-9 shadow-2xl text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/35 text-teal-200 text-xs font-medium tracking-wider uppercase mb-4">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        Modernized Heritage Gallery • Performance-Conscious 3D
+      </div>
+
+      <h1 class="font-serif-museum text-3xl sm:text-4xl font-semibold text-amber-50 tracking-tight leading-tight">
+        Tayabas City Local Public Museum
+      </h1>
+      <p class="mt-3 text-stone-300 text-sm sm:text-base leading-relaxed max-w-xl mx-auto">
+        Explore 6 interconnected heritage-modern wings featuring <strong class="text-amber-200">26 local visual artworks</strong> and <strong class="text-amber-200">8 3D-modeled EM-AR Handicraft displays</strong> across 10 Tayabas artists &amp; collectives.
+      </p>
+
+      <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
+        <div class="rounded-2xl bg-white/5 border border-amber-200/10 p-3.5">
+          <div class="text-amber-300 text-xs font-semibold uppercase tracking-wide">Walk &amp; Teleport</div>
+          <div class="text-xs text-stone-300 mt-1">WASD / Arrows, touch pad, or instant room teleport bar.</div>
+        </div>
+        <div class="rounded-2xl bg-white/5 border border-amber-200/10 p-3.5">
+          <div class="text-amber-300 text-xs font-semibold uppercase tracking-wide">Look &amp; Inspect</div>
+          <div class="text-xs text-stone-300 mt-1">Drag to look around. Click any painting or 3D glass case.</div>
+        </div>
+        <div class="rounded-2xl bg-white/5 border border-amber-200/10 p-3.5">
+          <div class="text-teal-300 text-xs font-semibold uppercase tracking-wide">Offline Folder Loader</div>
+          <div class="text-xs text-stone-300 mt-1">All exhibit photos are included and load automatically.</div>
+        </div>
+      </div>
+
+      <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btn-enter-museum" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-stone-950 font-semibold text-sm sm:text-base shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
+          <span>Enter Museum</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+        <button id="btn-enter-autotour" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.98] text-amber-50 font-medium text-sm border border-amber-200/20 transition-all">
+          Start Guided Auto-Tour
+        </button>
+      </div>
+
+      <p class="mt-5 text-[11px] text-stone-400">
+        Conceptual visualization supporting local arts research • Not an official museum website
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HUD BAR                                                           -->
+  <!-- ===================================================================== -->
+  <header id="hud-top" class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none opacity-0 transition-opacity duration-500">
+    <!-- Left: Room Indicator & Subtle FPS Badge -->
+    <div class="pointer-events-auto glass-heritage rounded-2xl px-3.5 py-2 flex items-center gap-3 shadow-lg">
+      <div class="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-amber-300 font-serif-museum font-bold text-sm">
+        T
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] uppercase tracking-widest text-teal-300 font-semibold leading-none">Current Wing</span>
+          <span id="fps-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 leading-none">— FPS</span>
+        </div>
+        <div id="room-indicator" class="text-sm font-medium text-amber-50 mt-0.5 leading-tight">Grand Main Hall</div>
+      </div>
+    </div>
+
+    <!-- Right: Action Buttons -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="btn-day-night" title="Switch between day and night" aria-pressed="false" class="glass-heritage hover:bg-white/15 active:scale-95 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-amber-50 flex items-center gap-2 transition-all shadow-lg">☾ Night</button>
+      <button id="btn-autotour" title="Guided Auto-Tour" class="glass-heritage hover:bg-white/15 active:scale-95 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-amber-50 flex items-center gap-2 transition-all shadow-lg">
+        <svg id="icon-tour-play" class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-tour-stop" class="w-4 h-4 text-rose-400 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        <span id="label-autotour" class="hidden sm:inline">Auto-Tour</span>
+      </button>
+
+      <button id="btn-fps-lock" title="Toggle First-Person Mouse Look (ESC to exit)" class="glass-heritage hover:bg-white/15 active:scale-95 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-amber-50 hidden md:flex items-center gap-2 transition-all shadow-lg">
+        <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+        <span id="label-fps-lock">FPS Look</span>
+      </button>
+
+      <button id="btn-curator-open" title="Open Curator Studio" class="bg-amber-500 hover:bg-amber-400 active:scale-95 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-stone-950 flex items-center gap-2 transition-all shadow-lg shadow-amber-500/20">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        <span>Curator Studio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tooltip" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="glass-heritage rounded-full px-4 py-1.5 text-xs text-amber-50 flex items-center gap-2 shadow-xl">
+      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span id="hover-tooltip-title" class="font-medium">Artwork</span>
+      <span class="text-stone-400">• Click to inspect</span>
+    </div>
+  </div>
+
+  <!-- Auto-Tour Floating Caption -->
+  <div id="autotour-banner" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] glass-heritage rounded-2xl p-4 shadow-2xl hidden">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-teal-300 font-semibold">Guided Auto-Tour • <span id="tour-step-counter">1 / 12</span></div>
+        <div id="tour-art-title" class="font-serif-museum text-base font-semibold text-amber-50 mt-0.5">Stop Title</div>
+        <div id="tour-art-meta" class="text-xs text-stone-300 mt-0.5">Artist • Wing</div>
+      </div>
+      <button id="btn-tour-stop-inline" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-stone-200 transition">Stop</button>
+    </div>
+    <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden mt-3">
+      <div id="tour-progress-bar" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM HUD: TOUCH D-PAD + QUICK TELEPORT BAR                          -->
+  <!-- ===================================================================== -->
+  <div id="hud-bottom" class="fixed bottom-3 left-3 right-3 z-30 flex items-end justify-between gap-2 pointer-events-none opacity-0 transition-opacity duration-500">
+    <!-- Left: Touch D-Pad -->
+    <div class="pointer-events-auto glass-heritage rounded-2xl p-2 grid grid-cols-3 gap-1 w-[116px] shadow-lg shrink-0">
+      <div></div>
+      <button data-move="forward" aria-label="Forward" class="move-btn h-8 rounded-xl bg-white/10 hover:bg-white/20 active:bg-amber-500 active:text-stone-950 flex items-center justify-center text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+      </button>
+      <div></div>
+      <button data-move="left" aria-label="Left" class="move-btn h-8 rounded-xl bg-white/10 hover:bg-white/20 active:bg-amber-500 active:text-stone-950 flex items-center justify-center text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <button data-move="backward" aria-label="Backward" class="move-btn h-8 rounded-xl bg-white/10 hover:bg-white/20 active:bg-amber-500 active:text-stone-950 flex items-center justify-center text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <button data-move="right" aria-label="Right" class="move-btn h-8 rounded-xl bg-white/10 hover:bg-white/20 active:bg-amber-500 active:text-stone-950 flex items-center justify-center text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- Center: Quick Teleport Bar (All 6 Zones) -->
+    <nav class="pointer-events-auto glass-heritage rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto max-w-[calc(100vw-145px)] sm:max-w-none shadow-lg">
+      <button data-teleport="mainhall" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium bg-amber-500 text-stone-950 transition-all">Main Hall</button>
+      <button data-teleport="veranda" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-all">Veranda</button>
+      <button data-teleport="handicraft" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-all">Handicraft 3D Wing</button>
+      <button data-teleport="contemporary" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-all">Contemporary Wing</button>
+      <button data-teleport="photomural" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-all">Photo &amp; Mural Wing</button>
+      <button data-teleport="courtyard" class="teleport-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium text-stone-200 hover:bg-white/10 transition-all">Tribute Courtyard</button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- DARK-GLASS ARTWORK / 3D CRAFT INSPECTION MODAL                        -->
+  <!-- ===================================================================== -->
+  <div id="inspect-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md">
+    <div class="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl glass-modal text-stone-100 shadow-2xl flex flex-col md:flex-row">
+      <button id="btn-inspect-close" aria-label="Close" class="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <!-- Left: Framed Preview -->
+      <div class="md:w-1/2 bg-stone-950/70 p-6 sm:p-8 flex items-center justify-center min-h-[260px] border-b md:border-b-0 md:border-r border-amber-200/15">
+        <div class="bg-stone-100 p-2.5 sm:p-3 shadow-2xl border-[8px] border-stone-900 rounded-sm max-w-full">
+          <img id="inspect-img" src="" alt="Exhibit Preview" class="max-h-[54vh] w-auto object-contain block" />
+        </div>
+      </div>
+
+      <!-- Right: Curatorial Plaque -->
+      <div class="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between">
+        <div>
+          <span id="inspect-wing" class="inline-block px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-[11px] font-semibold uppercase tracking-wider">
+            Grand Main Hall
+          </span>
+          <h2 id="inspect-title" class="font-serif-museum text-2xl sm:text-3xl font-bold text-amber-50 mt-3 leading-snug">
+            Artwork Title
+          </h2>
+          <p id="inspect-artist" class="text-base font-medium text-amber-300 mt-1">
+            Artist Name
+          </p>
+
+          <div class="mt-5 grid grid-cols-2 gap-3 py-3.5 border-y border-amber-200/15 text-xs">
+            <div>
+              <div class="text-stone-400 uppercase tracking-wider text-[10px] font-semibold">Medium / Craft</div>
+              <div id="inspect-medium" class="text-stone-100 font-medium mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-stone-400 uppercase tracking-wider text-[10px] font-semibold">Year / Type</div>
+              <div id="inspect-year" class="text-stone-100 font-medium mt-0.5">—</div>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Curatorial Note</div>
+            <p id="inspect-desc" class="mt-1.5 text-sm text-stone-300 leading-relaxed">
+              Curatorial description.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-7 pt-4 border-t border-amber-200/15 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-inspect-prev" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-stone-100 text-xs font-semibold transition">&larr; Prev</button>
+            <button id="btn-inspect-next" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-stone-100 text-xs font-semibold transition">Next &rarr;</button>
+          </div>
+          <button id="btn-inspect-edit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-semibold transition">
+            Edit in Studio
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CURATOR STUDIO SLIDE-OVER DRAWER                                      -->
+  <!-- ===================================================================== -->
+  <aside id="curator-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md glass-modal text-stone-100 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-amber-200/15 flex items-center justify-between">
+      <div>
+        <h3 class="font-serif-museum text-lg font-semibold text-amber-50">Curator Studio</h3>
+        <p class="text-xs text-stone-400 mt-0.5">Load real photos offline &amp; tune performance</p>
+      </div>
+      <button id="btn-curator-close" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-5 overflow-y-auto flex-1 space-y-4">
+      <!-- 1-CLICK OFFLINE FOLDER LOADER -->
+      <div class="rounded-2xl bg-teal-500/10 border border-teal-400/30 p-4">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wider text-teal-300">Optional Photo Replacement</div>
+          <span id="folder-match-count" class="text-[11px] font-mono text-amber-300">Loading bundled artwork…</span>
+        </div>
+        <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">
+          The 34 displayed exhibit photos are already included and will load automatically. Select another folder only if you want to replace them.
+        </p>
+        <label class="mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-stone-950 font-semibold text-xs cursor-pointer transition shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span>Replace Using Another Folder</span>
+          <input id="curator-folder-input" type="file" webkitdirectory directory multiple accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <!-- PERFORMANCE & GRAPHICS QUALITY -->
+      <div class="rounded-2xl bg-white/5 border border-amber-200/15 p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-amber-100">Graphics Quality</div>
+          <div id="perf-fps-detail" class="text-[11px] text-stone-400 mt-0.5">Live FPS: measuring… • Pixel Ratio 1.0x</div>
+        </div>
+        <div class="flex rounded-xl bg-stone-900 p-1 border border-white/10">
+          <button id="btn-qual-eco" class="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-stone-950 transition">Eco</button>
+          <button id="btn-qual-smooth" class="px-3 py-1 rounded-lg text-xs font-medium text-stone-300 hover:text-white transition">Smooth</button>
+        </div>
+      </div>
+
+      <!-- INDIVIDUAL EXHIBIT EDITOR -->
+      <div class="pt-1 border-t border-amber-200/15 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">Select Exhibit (34 Total)</label>
+          <select id="curator-slot-select" class="w-full rounded-xl bg-stone-900 border border-amber-200/20 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"></select>
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-dashed border-amber-200/25 p-3.5 text-center">
+          <img id="curator-preview-img" src="" alt="Preview" class="mx-auto max-h-32 rounded-lg shadow-md mb-2.5 border border-white/10" />
+          <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold text-xs cursor-pointer transition">
+            <span>Upload Single Image</span>
+            <input id="curator-file-input" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Title</label>
+          <input id="curator-title" type="text" class="w-full rounded-xl bg-stone-900/90 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Artist</label>
+            <input id="curator-artist" type="text" class="w-full rounded-xl bg-stone-900/90 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Year</label>
+            <input id="curator-year" type="text" class="w-full rounded-xl bg-stone-900/90 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Medium</label>
+          <input id="curator-medium" type="text" class="w-full rounded-xl bg-stone-900/90 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Curatorial Note</label>
+          <textarea id="curator-desc" rows="2" class="w-full rounded-xl bg-stone-900/90 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 resize-none"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btn-curator-apply" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-semibold text-xs transition">Save Plaque</button>
+          <button id="btn-curator-goto" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-xs transition">Go To Exhibit</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN THREE.JS APPLICATION                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    /*************************************************************************
+     * 1. EXHIBIT CATALOGUE: 26 2D ARTWORKS + 8 3D EM-AR HANDICRAFTS
+     *************************************************************************/
+    const ARTWORKS_2D = [
+      // --- GRAND MAIN HALL: KNEL ARTHUR YANILLA (3 Works) ---
+      {
+        id: 'art-01', type: '2d',
+        title: 'Monochrome Elder Portrait',
+        artist: 'Knel Arthur Yanilla',
+        medium: 'Acrylic', year: '2023',
+        wing: 'Grand Main Hall',
+        description: 'Expressive black-and-white acrylic portrait capturing the quiet wisdom and weathered dignity of Filipino elders.',
+        imageSrc: 'Knel Arthur Yanilla/01cad976-f850-4b2b-8bfe-15dce814efbd.jpeg',
+        filename: '01cad976-f850-4b2b-8bfe-15dce814efbd.jpeg',
+        palette: ['#18181b', '#71717a', '#f4f4f5'],
+        pos: { x: -6.4, y: 2.15, z: 11.16 }, rotY: 0, size: { w: 1.55, h: 2.1 }
+      },
+      {
+        id: 'art-02', type: '2d',
+        title: 'Winged Figure',
+        artist: 'Knel Arthur Yanilla',
+        medium: 'Acrylic on Canvas', year: '2023',
+        wing: 'Grand Main Hall',
+        description: 'Bold figurative painting contrasting luminous emerald-and-cyan flesh tones against a vibrant coral-vermilion backdrop.',
+        imageSrc: 'Knel Arthur Yanilla/2a0544f6-6650-4a32-a5bf-33ec93ba11d3.jpeg',
+        filename: '2a0544f6-6650-4a32-a5bf-33ec93ba11d3.jpeg',
+        palette: ['#f97316', '#10b981', '#0f172a'],
+        pos: { x: -3.9, y: 2.15, z: 11.16 }, rotY: 0, size: { w: 1.6, h: 2.05 }
+      },
+      {
+        id: 'art-03', type: '2d',
+        title: 'Jesus Loves You — Jeepney',
+        artist: 'Knel Arthur Yanilla',
+        medium: 'Acrylic on Canvas', year: '2022',
+        wing: 'Grand Main Hall',
+        description: 'Vibrant folk-expressionist celebration of the iconic Philippine provincial jeepney filled with passengers and faith.',
+        imageSrc: 'Knel Arthur Yanilla/e513eebc-0833-4b48-a454-4b67fef0761e.jpeg',
+        filename: 'e513eebc-0833-4b48-a454-4b67fef0761e.jpeg',
+        palette: ['#ea580c', '#15803d', '#facc15'],
+        pos: { x: -5.15, y: 2.15, z: 10.84 }, rotY: Math.PI, size: { w: 2.5, h: 1.85 }
+      },
+
+      // --- GRAND MAIN HALL: EMMANUEL SALANDA (3 Works) ---
+      {
+        id: 'art-04', type: '2d',
+        title: 'Still Life with Watermelon & Grapes',
+        artist: 'Emmanuel Salanda',
+        medium: 'Acrylic on Canvas', year: '2023',
+        wing: 'Grand Main Hall',
+        description: 'Classical chiaroscuro still life highlighting rich crimson watermelon slices and dark grapes over draped linen.',
+        imageSrc: 'Emmanuel Salanda/5f211718-37fb-40d7-bbd2-56c562cac20a.jpeg',
+        filename: '5f211718-37fb-40d7-bbd2-56c562cac20a.jpeg',
+        palette: ['#1c1917', '#dc2626', '#16a34a'],
+        pos: { x: 3.9, y: 2.15, z: 11.16 }, rotY: 0, size: { w: 1.8, h: 1.55 }
+      },
+      {
+        id: 'art-05', type: '2d',
+        title: 'Golden Blooms',
+        artist: 'Emmanuel Salanda',
+        medium: 'Acrylic on Canvas', year: '2024',
+        wing: 'Grand Main Hall',
+        description: 'Sunlit floral composition of warm golden-orange blossoms floating above deep cobalt-teal reflections.',
+        imageSrc: 'Emmanuel Salanda/71837091-6b12-4c48-976d-8fe080774b0c.jpeg',
+        filename: '71837091-6b12-4c48-976d-8fe080774b0c.jpeg',
+        palette: ['#0f766e', '#f59e0b', '#ec4899'],
+        pos: { x: 6.4, y: 2.15, z: 11.16 }, rotY: 0, size: { w: 1.55, h: 1.95 }
+      },
+      {
+        id: 'art-06', type: '2d',
+        title: 'Koi Pond with Lotus',
+        artist: 'Emmanuel Salanda',
+        medium: 'Acrylic on Canvas', year: '2024',
+        wing: 'Grand Main Hall',
+        description: 'Harmonic gathering of colorful koi fish swimming among smooth river stones and blooming pink lotus pads.',
+        imageSrc: 'Emmanuel Salanda/88da2ac0-9442-428b-bb31-864bd9765ebf.jpeg',
+        filename: '88da2ac0-9442-428b-bb31-864bd9765ebf.jpeg',
+        palette: ['#0284c7', '#f97316', '#db2777'],
+        pos: { x: 5.15, y: 2.15, z: 10.84 }, rotY: Math.PI, size: { w: 2.5, h: 1.8 }
+      },
+
+      // --- GRAND MAIN HALL: ROLDAN ROSALES (3 Works on Center Partition) ---
+      {
+        id: 'art-07', type: '2d',
+        title: 'Butterflies in Meadow',
+        artist: 'Roldan Rosales',
+        medium: 'Painting', year: '2025',
+        wing: 'Grand Main Hall',
+        description: 'Luminous pastoral meadow alive with fluttering butterflies and wildflowers beneath a clear morning sky.',
+        imageSrc: 'Roldan Rosales/37ae8121-c1fd-4d84-8a43-746b83de3d1a.jpeg',
+        filename: '37ae8121-c1fd-4d84-8a43-746b83de3d1a.jpeg',
+        palette: ['#38bdf8', '#22c55e', '#facc15'],
+        pos: { x: -2.6, y: 2.15, z: 6.16 }, rotY: 0, size: { w: 1.9, h: 1.5 }
+      },
+      {
+        id: 'art-08', type: '2d',
+        title: 'Kayod ng Niyog',
+        artist: 'Roldan Rosales',
+        medium: 'Painting', year: '2026',
+        wing: 'Grand Main Hall',
+        description: 'Intimate top-down genre painting celebrating a beloved Quezon household tradition—grating fresh coconut on a woven bilao.',
+        imageSrc: 'Roldan Rosales/94f87dde-cdc2-4029-bd96-1925841d4d08.jpeg',
+        filename: '94f87dde-cdc2-4029-bd96-1925841d4d08.jpeg',
+        palette: ['#b45309', '#f59e0b', '#dc2626'],
+        pos: { x: 0.0, y: 2.15, z: 6.16 }, rotY: 0, size: { w: 1.65, h: 2.05 }
+      },
+      {
+        id: 'art-09', type: '2d',
+        title: 'Koi Rising',
+        artist: 'Roldan Rosales',
+        medium: 'Painting', year: '2026',
+        wing: 'Grand Main Hall',
+        description: 'Dramatic study of a vibrant calico koi ascending toward shimmering cyan ripples against deep obsidian water.',
+        imageSrc: 'Roldan Rosales/0085a50c-c8e8-4e96-a01e-58ba81ce3d33.jpeg',
+        filename: '0085a50c-c8e8-4e96-a01e-58ba81ce3d33.jpeg',
+        palette: ['#09090b', '#06b6d4', '#ea580c'],
+        pos: { x: 2.6, y: 2.15, z: 6.16 }, rotY: 0, size: { w: 1.55, h: 2.0 }
+      },
+
+      // --- CONTEMPORARY & DRAWING WING: GEOFFREY MILLER (3 Works) ---
+      {
+        id: 'art-10', type: '2d',
+        title: 'Side Profile Study',
+        artist: 'Geoffrey Miller',
+        medium: 'Graphite on Paper', year: '2021',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Finely rendered graphite side-profile portrait showcasing delicate tonal shading and confident line discipline.',
+        imageSrc: 'Geoffrey Miller/86f4e339-6904-4710-ba4f-40dc88577402.jpeg',
+        filename: '86f4e339-6904-4710-ba4f-40dc88577402.jpeg',
+        palette: ['#e7e5e4', '#57534e', '#1c1917'],
+        pos: { x: 18.6, y: 2.1, z: 5.82 }, rotY: Math.PI, size: { w: 1.5, h: 1.95 }
+      },
+      {
+        id: 'art-11', type: '2d',
+        title: 'Urban Trio',
+        artist: 'Geoffrey Miller',
+        medium: 'Marker & Ink Illustration', year: '2026',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'High-energy contemporary street illustration combining expressive cross-hatched portraiture with bold graffiti lettering.',
+        imageSrc: 'Geoffrey Miller/1abcbf7e-f020-47f4-bfec-3e100aaf8d2e.jpeg',
+        filename: '1abcbf7e-f020-47f4-bfec-3e100aaf8d2e.jpeg',
+        palette: ['#dc2626', '#16a34a', '#7c3aed'],
+        pos: { x: 21.8, y: 2.1, z: 5.82 }, rotY: Math.PI, size: { w: 1.55, h: 2.05 }
+      },
+      {
+        id: 'art-12', type: '2d',
+        title: 'Couple Portrait',
+        artist: 'Geoffrey Miller',
+        medium: 'Graphite on Paper', year: '2025',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Joyful, photorealistic charcoal-and-graphite portrait capturing candid warmth and youthful expression.',
+        imageSrc: 'Geoffrey Miller/a447dc33-e6ef-4587-9ee8-a397cfc190a0.jpeg',
+        filename: 'a447dc33-e6ef-4587-9ee8-a397cfc190a0.jpeg',
+        palette: ['#d6d3d1', '#44403c', '#0c0a09'],
+        pos: { x: 25.0, y: 2.1, z: 5.82 }, rotY: Math.PI, size: { w: 1.85, h: 1.45 }
+      },
+
+      // --- CONTEMPORARY & DRAWING WING: ALLESANDRA ABSALON (3 Works) ---
+      {
+        id: 'art-13', type: '2d',
+        title: 'The Young Artist',
+        artist: 'Allesandra Absalon',
+        medium: 'Digital Illustration', year: '2024',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Stylized art-nouveau inspired digital illustration celebrating creative identity with botanical motifs and radiant sun rays.',
+        imageSrc: 'Allesandra Absalon/da254272-4499-4829-9b98-f00f881ea929.jpeg',
+        filename: 'da254272-4499-4829-9b98-f00f881ea929.jpeg',
+        palette: ['#facc15', '#3b82f6', '#ec4899'],
+        pos: { x: 27.82, y: 2.1, z: 2.6 }, rotY: -Math.PI / 2, size: { w: 1.75, h: 1.75 }
+      },
+      {
+        id: 'art-14', type: '2d',
+        title: 'Flight of Thoughts',
+        artist: 'Allesandra Absalon',
+        medium: 'Acrylic on Canvas', year: '2024',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Poetic surrealist portrait blending gold leaf warmth, crimson brushwork, and white seabirds soaring across a sky-blue silhouette.',
+        imageSrc: 'Allesandra Absalon/3da0d985-0ffb-4fa7-bcc1-09c4e7e1465d.jpeg',
+        filename: '3da0d985-0ffb-4fa7-bcc1-09c4e7e1465d.jpeg',
+        palette: ['#ca8a04', '#dc2626', '#60a5fa'],
+        pos: { x: 27.82, y: 2.1, z: -0.6 }, rotY: -Math.PI / 2, size: { w: 1.55, h: 2.05 }
+      },
+      {
+        id: 'art-15', type: '2d',
+        title: 'Garden Smile',
+        artist: 'Allesandra Absalon',
+        medium: 'Painting', year: '2024',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Warm, painterly portrait framed by lush tropical foliage and sunlit yellow-green brushstrokes.',
+        imageSrc: 'Allesandra Absalon/1d57852b-3850-43ed-9072-bf9ad6806687.jpeg',
+        filename: '1d57852b-3850-43ed-9072-bf9ad6806687.jpeg',
+        palette: ['#15803d', '#facc15', '#f472b6'],
+        pos: { x: 27.82, y: 2.1, z: -3.8 }, rotY: -Math.PI / 2, size: { w: 1.75, h: 1.75 }
+      },
+
+      // --- CONTEMPORARY & DRAWING WING: ANDREA LOU ANGGAY (2 Works on Partition) ---
+      {
+        id: 'art-16', type: '2d',
+        title: 'Metamorphosis',
+        artist: 'Andrea Lou Anggay',
+        medium: 'Acrylic on Canvas', year: '2024',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Symbolic surrealist work exploring transformation and awakening through butterfly wings and contemplative imagery.',
+        imageSrc: 'Andrea Lou Anggay/c79ee2a9-8e80-411e-a716-69a6bd67de8e.jpeg',
+        filename: 'c79ee2a9-8e80-411e-a716-69a6bd67de8e.jpeg',
+        palette: ['#38bdf8', '#16a34a', '#f97316'],
+        pos: { x: 20.6, y: 2.1, z: -0.84 }, rotY: 0, size: { w: 1.55, h: 1.95 }
+      },
+      {
+        id: 'art-17', type: '2d',
+        title: 'Filipino Heritage Collage',
+        artist: 'Andrea Lou Anggay',
+        medium: 'Acrylic on Canvas', year: '2024',
+        wing: 'Contemporary & Drawing Wing',
+        description: 'Colorful visual montage celebrating everyday Filipino cultural icons—jeepneys, kalesas, heritage towers, and local spirit.',
+        imageSrc: 'Andrea Lou Anggay/e5055f9c-b47a-4367-a3e2-4ce406e83500.jpeg',
+        filename: 'e5055f9c-b47a-4367-a3e2-4ce406e83500.jpeg',
+        palette: ['#f59e0b', '#ec4899', '#2563eb'],
+        pos: { x: 23.4, y: 2.1, z: -0.84 }, rotY: 0, size: { w: 1.75, h: 1.75 }
+      },
+
+      // --- PHOTOGRAPHY & COMMUNITY MURAL WING: JAYSON NANEA (3 Street Photos) ---
+      {
+        id: 'art-18', type: '2d',
+        title: 'Balloon Vendor at Rest',
+        artist: 'Jayson Nanea',
+        medium: 'Street Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Candid street documentary capturing a quiet moment of rest beneath a bright cluster of festive foil balloons.',
+        imageSrc: 'Jayson Nanea/0a453094-7a5b-437f-85a3-3f19d05b8bba.jpeg',
+        filename: '0a453094-7a5b-437f-85a3-3f19d05b8bba.jpeg',
+        palette: ['#dc2626', '#38bdf8', '#f472b6'],
+        pos: { x: 14.18, y: 2.1, z: -11.4 }, rotY: Math.PI / 2, size: { w: 1.5, h: 1.95 }
+      },
+      {
+        id: 'art-19', type: '2d',
+        title: 'Market Colors',
+        artist: 'Jayson Nanea',
+        medium: 'Street Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Lively slice of provincial street commerce framed by pastel cotton candy and a rainbow market umbrella.',
+        imageSrc: 'Jayson Nanea/0c13b88b-7f1e-4063-a250-a1107392f174.jpeg',
+        filename: '0c13b88b-7f1e-4063-a250-a1107392f174.jpeg',
+        palette: ['#16a34a', '#ef4444', '#f472b6'],
+        pos: { x: 14.18, y: 2.1, z: -14.8 }, rotY: Math.PI / 2, size: { w: 2.15, h: 1.35 }
+      },
+      {
+        id: 'art-20', type: '2d',
+        title: 'Mat & Toy Vendor',
+        artist: 'Jayson Nanea',
+        medium: 'Street Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Humanist street portrait honoring the perseverance of local fiesta vendors against a vivid emerald wall.',
+        imageSrc: 'Jayson Nanea/3b575a97-0d97-4b32-be31-3cc6eb502fd6.jpeg',
+        filename: '3b575a97-0d97-4b32-be31-3cc6eb502fd6.jpeg',
+        palette: ['#15803d', '#ec4899', '#38bdf8'],
+        pos: { x: 14.18, y: 2.1, z: -18.2 }, rotY: Math.PI / 2, size: { w: 1.5, h: 1.95 }
+      },
+
+      // --- PHOTOGRAPHY & COMMUNITY MURAL WING: RENDELL RAMALLOSA (3 Night Photos) ---
+      {
+        id: 'art-21', type: '2d',
+        title: 'Mapagpalang Paglalakbay',
+        artist: 'Rendell Ramallosa',
+        medium: 'Night Festival Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Illuminated bamboo arches and festive night streets guiding Tayabas townsfolk during community celebrations.',
+        imageSrc: 'Rendell Ramallosa/7939d35b-60a7-4e30-acbe-d0b45915d928.jpeg',
+        filename: '7939d35b-60a7-4e30-acbe-d0b45915d928.jpeg',
+        palette: ['#09090b', '#f59e0b', '#78350f'],
+        pos: { x: 27.82, y: 2.1, z: -11.4 }, rotY: -Math.PI / 2, size: { w: 2.15, h: 1.45 }
+      },
+      {
+        id: 'art-22', type: '2d',
+        title: 'Processional Tableau',
+        artist: 'Rendell Ramallosa',
+        medium: 'Night Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Dramatic nocturnal study of sacred processional statues illuminated against the deep night sky of Tayabas.',
+        imageSrc: 'Rendell Ramallosa/a1abbf9b-4837-430f-b450-214faad00f9b.jpeg',
+        filename: 'a1abbf9b-4837-430f-b450-214faad00f9b.jpeg',
+        palette: ['#0c0a09', '#fef3c7', '#166534'],
+        pos: { x: 27.82, y: 2.1, z: -14.8 }, rotY: -Math.PI / 2, size: { w: 2.15, h: 1.45 }
+      },
+      {
+        id: 'art-23', type: '2d',
+        title: 'Evening Devotion',
+        artist: 'Rendell Ramallosa',
+        medium: 'Night Photography', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Atmospheric slow-shutter photograph capturing motion, candlelight, and devotion during a traditional evening procession.',
+        imageSrc: 'Rendell Ramallosa/8d03ef64-40cf-4abb-96ad-3e26febfb28b.jpeg',
+        filename: '8d03ef64-40cf-4abb-96ad-3e26febfb28b.jpeg',
+        palette: ['#18181b', '#fb923c', '#fef08a'],
+        pos: { x: 27.82, y: 2.1, z: -18.2 }, rotY: -Math.PI / 2, size: { w: 2.15, h: 1.45 }
+      },
+
+      // --- PHOTOGRAPHY & COMMUNITY MURAL WING: SICAP (Dedicated North Mural Wall) ---
+      {
+        id: 'art-24', type: '2d',
+        title: 'Mayohan Festival Mural',
+        artist: 'SICAP',
+        medium: 'Community Mural', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Monumental community mural celebrating Tayabas’s Mayohan Festival, Spanish-era stone bridges, local delicacies, and agricultural pride.',
+        imageSrc: 'SICAP/1ecaedc9-ed1a-4fc7-927b-4650a245dfc3.jpeg',
+        filename: '1ecaedc9-ed1a-4fc7-927b-4650a245dfc3.jpeg',
+        palette: ['#2563eb', '#10b981', '#d97706'],
+        pos: { x: 17.5, y: 2.25, z: -21.82 }, rotY: 0, size: { w: 2.55, h: 2.85 }
+      },
+      {
+        id: 'art-25', type: '2d',
+        title: 'Tayabas Arts & Culture Mural',
+        artist: 'SICAP',
+        medium: 'Community Mural', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Vibrant collaborative street mural uniting Casa Comunidad, music, visual arts, film, and lambanog heritage in one joyful tapestry.',
+        imageSrc: 'SICAP/95b5400c-1cba-44f9-9f25-5a3433e20d0f.jpeg',
+        filename: '95b5400c-1cba-44f9-9f25-5a3433e20d0f.jpeg',
+        palette: ['#f59e0b', '#0d9488', '#e11d48'],
+        pos: { x: 21.1, y: 2.25, z: -21.82 }, rotY: 0, size: { w: 2.55, h: 2.85 }
+      },
+      {
+        id: 'art-26', type: '2d',
+        title: 'Mother and Child',
+        artist: 'SICAP',
+        medium: 'Acrylic on Canvas (24 x 30 in.)', year: '2024',
+        wing: 'Photo & Mural Wing',
+        description: 'Intricate pointillist-inspired acrylic painting portraying tender maternal love surrounded by flourishing botanical patterns.',
+        imageSrc: 'SICAP/07be84d7-11b6-43ab-8b03-bb0c8c7f9189.jpeg',
+        filename: '07be84d7-11b6-43ab-8b03-bb0c8c7f9189.jpeg',
+        palette: ['#9333ea', '#f43f5e', '#16a34a'],
+        pos: { x: 24.8, y: 2.15, z: -21.82 }, rotY: 0, size: { w: 1.75, h: 2.15 }
+      }
+    ];
+
+    // 8 CUSTOM LOW-POLY 3D EM-AR HANDICRAFT VITRINES (West Wing)
+    const HANDICRAFTS_3D = [
+      {
+        id: 'craft-01', type: '3d', modelType: 'tampipi',
+        title: 'Buri Tampipi',
+        artist: 'EM-AR Handicraft',
+        medium: 'Handwoven Buri Palm & Leather Straps', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Traditional rectangular woven buri chest featuring a hinged lid and twin dark leather fasteners—a timeless Quezon heritage vessel.',
+        imageSrc: 'EM-AR Handicraft/68508622-8f14-471a-acd9-d1d18400fa13.jpeg',
+        filename: '68508622-8f14-471a-acd9-d1d18400fa13.jpeg',
+        pos: { x: -24.5, z: 1.2 }, rotY: Math.PI / 2
+      },
+      {
+        id: 'craft-02', type: '3d', modelType: 'house_chest',
+        title: 'Woven Buri House Chest',
+        artist: 'EM-AR Handicraft',
+        medium: 'Woven Buri Palm & Riveted Leather Patch', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Charming pair of pitched-roof woven storage chests (one open, one closed) accented with signature riveted dark brown leather front plates.',
+        imageSrc: 'EM-AR Handicraft/6bc9aed7-ab7a-4942-a7c5-a61fa294fc35.jpeg',
+        filename: '6bc9aed7-ab7a-4942-a7c5-a61fa294fc35.jpeg',
+        pos: { x: -24.5, z: -2.4 }, rotY: Math.PI / 2
+      },
+      {
+        id: 'craft-03', type: '3d', modelType: 'dampino',
+        title: 'Dampino — Rectangular Tissue Box',
+        artist: 'EM-AR Handicraft',
+        medium: 'Fine-Woven Buri Fiber', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Minimalist modern homeware duo—horizontal and vertical handwoven buri tissue dispensers with precision oval cutouts.',
+        imageSrc: 'EM-AR Handicraft/645e2c21-66d8-471c-998d-328d93d90f56.jpeg',
+        filename: '645e2c21-66d8-471c-998d-328d93d90f56.jpeg',
+        pos: { x: -24.5, z: -6.0 }, rotY: Math.PI / 2
+      },
+      {
+        id: 'craft-04', type: '3d', modelType: 'sinag',
+        title: 'Sinag — Rounded Table Lamp',
+        artist: 'EM-AR Handicraft',
+        medium: 'Turned Hardwood Base & Woven Twine Globe', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Warm artisanal table lamp pairing a smooth rounded tropical hardwood base with a glowing spun-twine spherical shade.',
+        imageSrc: 'EM-AR Handicraft/ec25e292-b755-4d40-bdf9-5f8292516a75.jpeg',
+        filename: 'ec25e292-b755-4d40-bdf9-5f8292516a75.jpeg',
+        pos: { x: -24.5, z: -9.6 }, rotY: Math.PI / 2
+      },
+      {
+        id: 'craft-05', type: '3d', modelType: 'lolli',
+        title: 'Lolli — Raffia Hand Fan',
+        artist: 'EM-AR Handicraft',
+        medium: 'Natural Sun-Dried Raffia Fiber', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Circular radial raffia hand fan (abaniko) showcasing a finely coiled center medallion and tightly wrapped natural fiber handle.',
+        imageSrc: 'EM-AR Handicraft/833a27ca-2cb4-4521-b066-6d35019e7630.jpeg',
+        filename: '833a27ca-2cb4-4521-b066-6d35019e7630.jpeg',
+        pos: { x: -19.5, z: 1.2 }, rotY: -Math.PI / 2
+      },
+      {
+        id: 'craft-06', type: '3d', modelType: 'adala',
+        title: 'Adala — Carry-All Buri Basket',
+        artist: 'EM-AR Handicraft',
+        medium: 'Woven Buri, Cotton Rim Liner & Leather Handles', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Contemporary woven buri tote basket finished with a crisp white cotton liner and riveted espresso-brown leather handles.',
+        imageSrc: 'EM-AR Handicraft/bd928bb9-ff1d-4d11-98c2-679be49174bf.jpeg',
+        filename: 'bd928bb9-ff1d-4d11-98c2-679be49174bf.jpeg',
+        pos: { x: -19.5, z: -2.4 }, rotY: -Math.PI / 2
+      },
+      {
+        id: 'craft-07', type: '3d', modelType: 'pina',
+        title: 'Pina — Beaded Handbag',
+        artist: 'EM-AR Handicraft',
+        medium: 'Hand-Strung Natural Wood Beads', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Sculptural crescent-shaped artisanal handbag intricately woven from natural cream wooden beads with a matching arched handle and flap.',
+        imageSrc: 'EM-AR Handicraft/ef3f9862-1e75-4f52-ab1e-6e2528dfdd46.jpeg',
+        filename: 'ef3f9862-1e75-4f52-ab1e-6e2528dfdd46.jpeg',
+        pos: { x: -19.5, z: -6.0 }, rotY: -Math.PI / 2
+      },
+      {
+        id: 'craft-08', type: '3d', modelType: 'stacked_boxes',
+        title: 'Stacked Buri Storage Boxes',
+        artist: 'EM-AR Handicraft',
+        medium: 'Thick-Braided Buri Fiber', year: 'Local Craft',
+        wing: 'EM-AR Handicraft 3D Wing',
+        description: 'Nested pair of sturdy square woven buri storage baskets demonstrating durable traditional Quezon plaiting craftsmanship.',
+        imageSrc: 'EM-AR Handicraft/2c435374-7fd0-4210-a243-bed63117c2f6.jpeg',
+        filename: '2c435374-7fd0-4210-a243-bed63117c2f6.jpeg',
+        pos: { x: -19.5, z: -9.6 }, rotY: -Math.PI / 2
+      }
+    ];
+
+    const ALL_EXHIBITS = [...ARTWORKS_2D, ...HANDICRAFTS_3D];
+
+    /*************************************************************************
+     * 2. TELEPORT PRESETS & GLOBAL STATE
+     *************************************************************************/
+    const TELEPORT_ZONES = {
+      mainhall:     { pos: new THREE.Vector3(0, 1.65, 16.2), yaw: 0, pitch: -0.02, label: 'Grand Main Hall' },
+      veranda:      { pos: new THREE.Vector3(0, 1.65, 0.2), yaw: 0, pitch: -0.02, label: 'Central Terracotta Veranda' },
+      handicraft:   { pos: new THREE.Vector3(-22.0, 1.65, 2.5), yaw: Math.PI, pitch: -0.05, label: 'EM-AR Handicraft 3D Wing' },
+      contemporary: { pos: new THREE.Vector3(21.8, 1.65, 2.8), yaw: Math.PI, pitch: -0.02, label: 'Contemporary & Drawing Wing' },
+      photomural:   { pos: new THREE.Vector3(21.0, 1.65, -12.0), yaw: 0, pitch: 0.02, label: 'Photography & Community Mural Wing' },
+      courtyard:    { pos: new THREE.Vector3(0, 1.65, -14.5), yaw: 0, pitch: 0.02, label: 'Outdoor Artists’ Tribute Courtyard' }
+    };
+
+    let scene, camera, renderer, clock;
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const textureLoader = new THREE.TextureLoader();
+
+    const player = {
+      pos: new THREE.Vector3(0, 1.65, 16.2),
+      yaw: 0,
+      pitch: -0.02,
+      speed: 5.0,
+      radius: 0.52,
+      bobTime: 0
+    };
+
+    const keys = { w: false, a: false, s: false, d: false, up: false, down: false, left: false, right: false };
+    const touchMove = { forward: false, backward: false, left: false, right: false };
+    let isDragging = false, dragMoved = false, lastMouseX = 0, lastMouseY = 0;
+    let isPointerLocked = false, museumEntered = false;
+    let transition = null;
+
+    // Auto-Tour state
+    const autoTour = {
+      active: false, stops: [], index: 0, phase: 'travel', timer: 0,
+      travelDuration: 2.6, pauseDuration: 4.2,
+      startPos: new THREE.Vector3(), startYaw: 0, startPitch: 0
+    };
+
+    // Performance & animation references
+    const colliders = [];
+    const interactiveMeshes = [];
+    const exhibitRegistry = {}; // id -> { item, artMesh, plaqueMesh, highlightMesh, dataUrl, loadedReal }
+    const ceilingFans = [];
+    let hoveredId = null, activeInspectId = null;
+    let fpsFrames = 0, fpsLastTime = performance.now(), currentFps = 60;
+    let currentPixelRatioCap = 1.0;
+    let dayMode = true, ambientLight, sunLight, hallLight, verandaLight;
+
+    /*************************************************************************
+     * 3. COMPACT PROCEDURAL TEXTURES (256x256 / 512x512 for Zero Lag)
+     *************************************************************************/
+    const SHARED_TEX = {};
+
+    function initSharedTextures() {
+      SHARED_TEX.darkWood = makeDarkHardwoodTexture();
+      SHARED_TEX.terracotta = makeTerracottaTexture();
+      SHARED_TEX.machuca = makeMachucaTileTexture();
+      SHARED_TEX.capiz = makeCapizWindowTexture();
+      SHARED_TEX.calado = makeCaladoFretworkTexture();
+      SHARED_TEX.buri = makeWovenBuriTexture();
+      SHARED_TEX.raffia = makeRaffiaFanTexture();
+      SHARED_TEX.beads = makeBeadedTexture();
+      SHARED_TEX.grass = makeGrassTexture();
+      SHARED_TEX.paver = makePaverTexture();
+    }
+
+    // Polished Casa Comunidad alternating dark/warm wood planks
+    function makeDarkHardwoodTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const tones = ['#3d2719', '#523421', '#2c1c12', '#613f29', '#382417', '#4a2f1d'];
+      const rows = 8, rh = 256 / rows;
+      for (let r = 0; r < rows; r++) {
+        ctx.fillStyle = tones[r % tones.length];
+        ctx.fillRect(0, r * rh, 256, rh);
+        ctx.strokeStyle = 'rgba(18, 10, 5, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(0, r * rh, 256, rh);
+        // Subtle wood sheen streaks
+        ctx.fillStyle = 'rgba(255, 235, 205, 0.05)';
+        ctx.fillRect(0, r * rh + 4, 256, 4);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(6, 7);
+      return t;
+    }
+
+    // Warm red terracotta veranda tiles
+    function makeTerracottaTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8b4332'; ctx.fillRect(0, 0, 256, 256);
+      const s = 64;
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          const v = (x * 7 + y * 13) % 18;
+          ctx.fillStyle = `rgb(${152 + v}, ${76 + Math.floor(v / 2)}, ${56 + Math.floor(v / 3)})`;
+          ctx.fillRect(x * s + 2, y * s + 2, s - 4, s - 4);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(7, 5);
+      return t;
+    }
+
+    // Heritage Machuca geometric corridor tiles (teal, terracotta, cream)
+    function makeMachucaTileTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ede8dc'; ctx.fillRect(0, 0, 256, 256);
+      const s = 64;
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          const cx = x * s + 32, cy = y * s + 32;
+          // Teal corner triangles
+          ctx.fillStyle = '#3b8c8c';
+          ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo(x * s + 18, y * s); ctx.lineTo(x * s, y * s + 18); ctx.fill();
+          ctx.beginPath(); ctx.moveTo((x + 1) * s, (y + 1) * s); ctx.lineTo((x + 1) * s - 18, (y + 1) * s); ctx.lineTo((x + 1) * s, (y + 1) * s - 18); ctx.fill();
+          // Terracotta floral star
+          ctx.fillStyle = '#9c523b';
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.ellipse(cx + Math.cos(ang) * 14, cy + Math.sin(ang) * 14, 7, 3, ang, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(60, 50, 40, 0.25)';
+          ctx.strokeRect(x * s, y * s, s, s);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 2);
+      return t;
+    }
+
+    // Translucent cream sliding Capiz shell window grid
+    function makeCapizWindowTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8f4e8'; ctx.fillRect(0, 0, 256, 256);
+      const step = 32;
+      for (let y = 0; y < 256; y += step) {
+        for (let x = 0; x < 256; x += step) {
+          ctx.fillStyle = ((x + y) / step) % 2 === 0 ? '#fdfbf5' : '#f3ede0';
+          ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+          ctx.strokeStyle = '#6b5b4b'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(x, y, step, step);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(2, 1);
+      return t;
+    }
+
+    // Carved wooden Calado fretwork transom texture (with transparent cutouts)
+    function makeCaladoFretworkTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = '#2b1d14';
+      ctx.fillRect(0, 0, 256, 14);
+      ctx.fillRect(0, 114, 256, 14);
+      ctx.strokeStyle = '#2b1d14';
+      ctx.lineWidth = 7;
+      for (let x = 16; x < 256; x += 32) {
+        ctx.beginPath(); ctx.arc(x, 64, 15, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, 114); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, 34, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, 94, 8, 0, Math.PI * 2); ctx.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping;
+      t.repeat.set(4, 1);
+      return t;
+    }
+
+    // Procedural woven buri palm fiber texture for EM-AR Handicrafts
+    function makeWovenBuriTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b9935a'; ctx.fillRect(0, 0, 256, 256);
+      const s = 16;
+      for (let y = 0; y < 256; y += s) {
+        for (let x = 0; x < 256; x += s) {
+          const even = ((x / s) + (y / s)) % 2 === 0;
+          ctx.fillStyle = even ? '#cfa96e' : '#9f7942';
+          ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+          ctx.strokeStyle = 'rgba(65, 42, 16, 0.35)';
+          ctx.strokeRect(x, y, s, s);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(2, 2);
+      return t;
+    }
+
+    // Radial raffia texture for Lolli Hand Fan
+    function makeRaffiaFanTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d6c192'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 90; i++) {
+        const ang = (i / 90) * Math.PI * 2;
+        ctx.strokeStyle = i % 2 === 0 ? '#b59a64' : '#e6d5ac';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(128 + Math.cos(ang) * 128, 128 + Math.sin(ang) * 128); ctx.stroke();
+      }
+      ctx.fillStyle = '#c4ab76';
+      ctx.beginPath(); ctx.arc(128, 128, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#8f7543'; ctx.lineWidth = 3; ctx.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Natural wood bead texture for Pina Handbag
+    function makeBeadedTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b89f74'; ctx.fillRect(0, 0, 256, 256);
+      const r = 10;
+      for (let y = r; y < 256; y += r * 2) {
+        for (let x = r; x < 256; x += r * 2) {
+          const g = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, r);
+          g.addColorStop(0, '#fef9e7'); g.addColorStop(0.6, '#dfc79a'); g.addColorStop(1, '#8c7248');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(2, 2);
+      return t;
+    }
+
+    function makeGrassTexture() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4e7c3e'; ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#5e8f4b' : '#416b32';
+        ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 4);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(16, 16);
+      return t;
+    }
+
+    function makePaverTexture() {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#cfc9be'; ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#d8d2c7' : '#c7c1b6';
+          ctx.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(4, 6);
+      return t;
+    }
+
+    // Crisp stylized procedural placeholder painting (shown if real folder isn't loaded yet)
+    function makePlaceholderArtworkCanvas(art) {
+      const isPort = art.size.h > art.size.w;
+      const w = isPort ? 320 : 420, h = isPort ? 420 : 320;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const [c1, c2, c3] = art.palette || ['#292524', '#d97706', '#0d9488'];
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, c1); bg.addColorStop(1, c2);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      // Abstract painterly shapes so each frame looks distinct & vibrant
+      ctx.fillStyle = c3; ctx.globalAlpha = 0.72;
+      ctx.beginPath(); ctx.arc(w * 0.52, h * 0.44, Math.min(w, h) * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.16;
+      ctx.fillRect(w * 0.12, h * 0.16, w * 0.76, h * 0.68);
+      ctx.globalAlpha = 1;
+
+      // Clean gallery label inside placeholder
+      ctx.fillStyle = 'rgba(15, 12, 10, 0.74)';
+      ctx.fillRect(16, h - 86, w - 32, 70);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 16px Georgia, serif';
+      ctx.fillText(art.title.slice(0, 28), 26, h - 56);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText(`${art.artist} • ${art.medium}`, 26, h - 34);
+      ctx.fillStyle = '#5eead4';
+      ctx.font = 'italic 10px Inter, sans-serif';
+      ctx.fillText('Load Archive folder in Curator Studio to display photo', 26, h - 18);
+      return c;
+    }
+
+    function makePlaqueTexture(item) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 170;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf8f5'; ctx.fillRect(0, 0, 256, 170);
+      ctx.strokeStyle = '#d6cfc2'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 252, 166);
+      ctx.fillStyle = '#0d9488'; ctx.fillRect(16, 18, 28, 4);
+
+      ctx.fillStyle = '#1c1917'; ctx.font = 'bold 16px Georgia, serif';
+      ctx.fillText(item.title.slice(0, 24), 16, 44);
+      if (item.title.length > 24) ctx.fillText(item.title.slice(24, 48), 16, 63);
+
+      ctx.fillStyle = '#b45309'; ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText(item.artist, 16, 92);
+
+      ctx.fillStyle = '#57534e'; ctx.font = '11px Inter, sans-serif';
+      ctx.fillText(`${item.medium}`, 16, 114);
+      ctx.fillText(`${item.year} • ${item.wing}`, 16, 132);
+
+      ctx.fillStyle = '#a8a29e'; ctx.font = 'italic 10px Inter, sans-serif';
+      ctx.fillText('Tayabas City Local Public Museum', 16, 154);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeWelcomePodiumTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 340;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1c1917'; ctx.fillRect(0, 0, 512, 340);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5; ctx.strokeRect(14, 14, 484, 312);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#5eead4'; ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText('MODERNIZED CASA COMUNIDAD HERITAGE GALLERY', 256, 60);
+      ctx.fillStyle = '#fffbeb'; ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillText('Tayabas City', 256, 112);
+      ctx.fillText('Local Public Museum', 256, 152);
+      ctx.fillStyle = '#d97706'; ctx.fillRect(196, 174, 120, 3);
+      ctx.fillStyle = '#d6d3d1'; ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('Preserving & Promoting Local Visual Arts & Crafts', 256, 214);
+      ctx.fillText('26 Visual Artworks • 8 3D Handicraft Displays', 256, 240);
+      ctx.fillStyle = '#a8a29e'; ctx.font = 'italic 13px Georgia, serif';
+      ctx.fillText('Colegio de la Ciudad de Tayabas (BCAEd) • TCAO', 256, 294);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeTributeBoardTexture(kind) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf8f5'; ctx.fillRect(0, 0, 512, 320);
+      ctx.fillStyle = '#1c1917'; ctx.fillRect(0, 0, 512, 12);
+      ctx.fillStyle = '#0d9488'; ctx.fillRect(0, 12, 512, 5);
+      ctx.textAlign = 'center';
+
+      if (kind === 'artists') {
+        ctx.fillStyle = '#1c1917'; ctx.font = 'bold 21px Georgia, serif';
+        ctx.fillText('Featured Local Visual Artists & Collectives', 256, 48);
+        ctx.fillStyle = '#57534e'; ctx.font = '12px Inter, sans-serif';
+        ctx.fillText('Special Thanks for Sharing Your Artworks & Craftsmanship', 256, 68);
+
+        const names = [
+          'EM-AR Handicraft', 'Knel Arthur Yanilla',
+          'Roldan Rosales', 'Emmanuel Salanda',
+          'Geoffrey Miller', 'Allesandra Absalon',
+          'Andrea Lou Anggay', 'Jayson Nanea',
+          'Rendell Ramallosa', 'SICAP Collective'
+        ];
+        names.forEach((n, i) => {
+          const col = i % 2, row = Math.floor(i / 2);
+          const bx = 26 + col * 238, by = 88 + row * 42;
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, 222, 34);
+          ctx.strokeStyle = '#e7e5e4'; ctx.strokeRect(bx, by, 222, 34);
+          ctx.fillStyle = '#d97706'; ctx.fillRect(bx, by, 5, 34);
+          ctx.textAlign = 'left'; ctx.fillStyle = '#1c1917'; ctx.font = '600 13px Inter, sans-serif';
+          ctx.fillText(n, bx + 14, by + 22);
+        });
+      } else {
+        ctx.fillStyle = '#1c1917'; ctx.font = 'bold 21px Georgia, serif';
+        ctx.fillText('Institutional & Community Partners', 256, 48);
+        ctx.fillStyle = '#57534e'; ctx.font = '12px Inter, sans-serif';
+        ctx.fillText('Advancing Cultural Stewardship in Tayabas City', 256, 68);
+
+        const items = [
+          ['Tayabas Culture & Arts Office (TCAO)', 'Supporting local artisans, photographers & heritage preservation.'],
+          ['Colegio de la Ciudad de Tayabas (BCAEd)', 'Bachelor of Culture & Arts Education research & youth curation.'],
+          ['City Government of Tayabas', 'Promoting accessible public cultural spaces in Quezon Province.']
+        ];
+        items.forEach(([t, d], i) => {
+          const by = 92 + i * 70;
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(32, by, 448, 56);
+          ctx.strokeStyle = '#e7e5e4'; ctx.strokeRect(32, by, 448, 56);
+          ctx.fillStyle = '#0d9488'; ctx.fillRect(32, by, 6, 56);
+          ctx.textAlign = 'left'; ctx.fillStyle = '#1c1917'; ctx.font = 'bold 14px Georgia, serif';
+          ctx.fillText(t, 48, by + 23);
+          ctx.fillStyle = '#57534e'; ctx.font = '11.5px Inter, sans-serif';
+          ctx.fillText(d, 48, by + 42);
+        });
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    /*************************************************************************
+     * 4. SCENE SETUP & ULTRA-LIGHTWEIGHT LIGHTING (NO SHADOW MAPS)
+     *************************************************************************/
+    function initScene() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xcce6f8);
+      scene.fog = new THREE.Fog(0xdceef8, 34, 88);
+
+      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 130);
+      camera.rotation.order = 'YXZ';
+      camera.position.copy(player.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, currentPixelRatioCap));
+      // CRITICAL ANTI-LAG: Disable real-time shadow maps completely
+      renderer.shadowMap.enabled = false;
+      document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+      initSharedTextures();
+
+      // Baked-style lightweight lighting budget: 1 Hemi + 1 Dir + 2 subtle PointLights
+      const hemi = new THREE.HemisphereLight(0xfffaf0, 0x5c4734, 0.92);
+      ambientLight = hemi;
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfff5e0, 0.65);
+      sunLight = sun;
+      sun.position.set(16, 26, 14);
+      scene.add(sun);
+
+      const hallGlow = new THREE.PointLight(0xffeed4, 0.42, 26, 1.5);
+      hallLight = hallGlow;
+      hallGlow.position.set(0, 4.1, 10);
+      scene.add(hallGlow);
+
+      const verandaGlow = new THREE.PointLight(0xfff7e6, 0.38, 24, 1.5);
+      verandaLight = verandaGlow;
+      verandaGlow.position.set(0, 4.0, -4);
+      scene.add(verandaGlow);
+
+      buildMuseumArchitecture();
+      build2DArtworks();
+      build3DHandicraftVitrines();
+      buildAutoTourStops();
+    }
+
+    function setTimeOfDay(night) {
+      dayMode = !night;
+      if (!scene) return;
+      scene.background.setHex(night ? 0x22283d : 0xcce6f8);
+      scene.fog.color.setHex(night ? 0x283248 : 0xdceef8);
+      ambientLight.intensity = night ? 0.58 : 0.92;
+      sunLight.intensity = night ? 0.18 : 0.65;
+      sunLight.color.setHex(night ? 0xb9ccf0 : 0xfff5e0);
+      hallLight.intensity = night ? 0.76 : 0.42;
+      verandaLight.intensity = night ? 0.66 : 0.38;
+      const btn = document.getElementById('btn-day-night');
+      if (btn) { btn.textContent = night ? '☀ Day' : '☾ Night'; btn.setAttribute('aria-pressed', String(night)); }
+    }
+
+    /*************************************************************************
+     * 5. SHARED ARCHITECTURAL BUILDERS (Casa Comunidad + Modern Museum)
+     *************************************************************************/
+    const MATS = {};
+
+    function initMaterials() {
+      MATS.whiteWall = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.88 });
+      MATS.moodyWall = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85 });
+      MATS.darkWood = new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.55 });
+      MATS.woodPanel = new THREE.MeshStandardMaterial({ color: 0x3a2518, roughness: 0.65 });
+      MATS.tealTrim = new THREE.MeshStandardMaterial({ color: 0x3b8c8c, roughness: 0.6 });
+      MATS.ochre = new THREE.MeshStandardMaterial({ color: 0xd9a85b, roughness: 0.72 });
+      MATS.baluster = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.7 });
+      MATS.ceiling = new THREE.MeshStandardMaterial({ color: 0xf8f6f2, roughness: 0.9 });
+      MATS.darkFloor = new THREE.MeshStandardMaterial({ map: SHARED_TEX.darkWood, roughness: 0.32, metalness: 0.08 });
+      MATS.terracotta = new THREE.MeshStandardMaterial({ map: SHARED_TEX.terracotta, roughness: 0.68 });
+      MATS.machuca = new THREE.MeshStandardMaterial({ map: SHARED_TEX.machuca, roughness: 0.55 });
+      MATS.capiz = new THREE.MeshBasicMaterial({ map: SHARED_TEX.capiz });
+      MATS.calado = new THREE.MeshBasicMaterial({ map: SHARED_TEX.calado, transparent: true, side: THREE.DoubleSide });
+      MATS.sconceGlow = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+      MATS.trackMetal = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.5 });
+      MATS.glass = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.16, depthWrite: false });
+      MATS.buri = new THREE.MeshStandardMaterial({ map: SHARED_TEX.buri, roughness: 0.82 });
+      MATS.leather = new THREE.MeshStandardMaterial({ color: 0x452616, roughness: 0.6 });
+      MATS.warmWood = new THREE.MeshStandardMaterial({ color: 0x9a6234, roughness: 0.45 });
+      MATS.twineGlow = new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffc66d, emissiveIntensity: 0.85, roughness: 0.9 });
+      MATS.raffia = new THREE.MeshStandardMaterial({ map: SHARED_TEX.raffia, roughness: 0.85, side: THREE.DoubleSide });
+      MATS.beads = new THREE.MeshStandardMaterial({ map: SHARED_TEX.beads, roughness: 0.45 });
+      MATS.creamFabric = new THREE.MeshStandardMaterial({ color: 0xf5f2eb, roughness: 0.9 });
+    }
+
+    function addBox(x, y, z, w, h, d, mat, addCol = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      if (addCol) {
+        colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+      }
+      return mesh;
+    }
+
+    function addFloor(x, z, w, d, mat, y = 0) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      scene.add(m);
+      return m;
+    }
+
+    function addCeiling(x, z, w, d, h = 4.8) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), MATS.ceiling);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(x, h, z);
+      scene.add(m);
+    }
+
+    // Heritage dark timber column with emissive wall sconces (zero extra PointLights!)
+    function addTimberColumn(x, z, h = 4.8) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.46, h, 0.46), MATS.darkWood);
+      shaft.position.y = h / 2;
+      g.add(shaft);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.62), MATS.darkWood);
+      base.position.y = 0.12;
+      g.add(base);
+      // Warm emissive lantern sconce on two opposite sides
+      for (let dz of [-0.26, 0.26]) {
+        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.1), MATS.sconceGlow);
+        sconce.position.set(0, 2.7, dz);
+        g.add(sconce);
+      }
+      scene.add(g);
+      colliders.push({ minX: x - 0.34, maxX: x + 0.34, minZ: z - 0.34, maxZ: z + 0.34 });
+    }
+
+    // Sliding Capiz window + carved Calado transom wall segment
+    function addCapizWall(x, z, length, rotY, h = 4.8) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+
+      // Lower wainscot wall (0..1.1m)
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(length, 1.1, 0.24), MATS.whiteWall);
+      lower.position.y = 0.55;
+      g.add(lower);
+
+      // Capiz shell window band (1.1..3.15m)
+      const capiz = new THREE.Mesh(new THREE.BoxGeometry(length - 0.1, 2.05, 0.12), MATS.capiz);
+      capiz.position.y = 2.125;
+      g.add(capiz);
+
+      // Dark wood sill & header rail
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(length, 0.1, 0.28), MATS.darkWood);
+      sill.position.y = 1.12;
+      g.add(sill);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.12, 0.26), MATS.darkWood);
+      rail.position.y = 3.18;
+      g.add(rail);
+
+      // Carved Calado fretwork transom (3.24..4.2m)
+      const calado = new THREE.Mesh(new THREE.PlaneGeometry(length, 0.96), MATS.calado);
+      calado.position.y = 3.72;
+      g.add(calado);
+
+      // Signature Teal ceiling trim band (4.2..4.8m)
+      const teal = new THREE.Mesh(new THREE.BoxGeometry(length, 0.6, 0.26), MATS.tealTrim);
+      teal.position.y = 4.5;
+      g.add(teal);
+
+      scene.add(g);
+
+      const isX = Math.abs(Math.sin(rotY)) < 0.5;
+      const hw = isX ? length / 2 : 0.22;
+      const hd = isX ? 0.22 : length / 2;
+      colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+    }
+
+    function addCeilingFan(x, z, y = 4.55) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6), MATS.trackMetal);
+      rod.position.y = 0.12;
+      g.add(rod);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8), MATS.darkWood);
+      hub.position.y = -0.1;
+      g.add(hub);
+      const bladeGeo = new THREE.BoxGeometry(1.15, 0.025, 0.16);
+      for (let i = 0; i < 4; i++) {
+        const b = new THREE.Mesh(bladeGeo, MATS.darkWood);
+        const a = (i / 4) * Math.PI * 2;
+        b.position.set(Math.cos(a) * 0.62, -0.1, Math.sin(a) * 0.62);
+        b.rotation.y = -a;
+        g.add(b);
+      }
+      scene.add(g);
+      ceilingFans.push(g);
+    }
+
+    function addTrackLightRail(x, z, len, rotY = 0, y = 4.62) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.y = rotY;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.05), MATS.trackMetal);
+      g.add(bar);
+      const n = Math.max(2, Math.floor(len / 2.2));
+      const canGeo = new THREE.CylinderGeometry(0.05, 0.065, 0.16, 6);
+      const bulbGeo = new THREE.CircleGeometry(0.045, 6);
+      for (let i = 0; i < n; i++) {
+        const ox = -len / 2 + (i + 0.5) * (len / n);
+        const can = new THREE.Mesh(canGeo, MATS.trackMetal);
+        can.position.set(ox, -0.11, 0);
+        g.add(can);
+        const bulb = new THREE.Mesh(bulbGeo, MATS.sconceGlow);
+        bulb.rotation.x = Math.PI / 2;
+        bulb.position.set(ox, -0.195, 0);
+        g.add(bulb);
+      }
+      scene.add(g);
+    }
+
+    function addHangingLantern(x, z, y = 3.9) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.85, 5), MATS.darkWood);
+      chain.position.y = 0.45;
+      g.add(chain);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.28), MATS.darkWood);
+      g.add(frame);
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), MATS.sconceGlow);
+      g.add(core);
+      scene.add(g);
+    }
+
+    function addStylizedTree(x, z, scale = 1) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.5, 6), MATS.woodPanel);
+      trunk.position.y = 1.25;
+      g.add(trunk);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x3e7639, roughness: 0.9 });
+      const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), leafMat);
+      crown1.position.y = 3.2;
+      g.add(crown1);
+      const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), leafMat);
+      crown2.position.set(0.65, 2.8, 0.35);
+      g.add(crown2);
+      scene.add(g);
+    }
+
+    function buildMuseumArchitecture() {
+      initMaterials();
+      const H = 4.8;
+
+      // =====================================================================
+      // ZONE 1: GRAND MAIN HALL (X: -12..12, Z: 2..18)
+      // =====================================================================
+      addFloor(0, 10, 24, 16, MATS.darkFloor, 0.01);
+      addCeiling(0, 10, 24.4, 16.4, H);
+
+      // Perimeter Capiz + Calado + Teal Trim walls
+      addCapizWall(0, 18, 24, 0, H);             // South wall
+      addCapizWall(-12, 10, 16, Math.PI / 2, H); // West wall
+      addCapizWall(12, 10, 16, Math.PI / 2, H);  // East wall
+
+      // North separation wall to Veranda (wide open center arch X: -4.5..+4.5)
+      addBox(-8.25, H / 2, 2, 7.5, H, 0.32, MATS.darkWood);
+      addBox(8.25, H / 2, 2, 7.5, H, 0.32, MATS.darkWood);
+      addBox(0, 4.35, 2, 9.0, 0.9, 0.32, MATS.tealTrim, false);
+      const archCalado = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 0.8), MATS.calado);
+      archCalado.position.set(0, 3.55, 2);
+      scene.add(archCalado);
+
+      // Interior Heritage Timber Columns
+      [[-8.5, 13.5], [8.5, 13.5], [-8.5, 6.5], [8.5, 6.5]].forEach(([cx, cz]) => addTimberColumn(cx, cz, H));
+
+      // Floating Modern White Gallery Partitions inside the Grand Hall
+      addBox(-5.15, 2.1, 11.0, 5.4, 4.2, 0.28, MATS.whiteWall); // Knel Arthur Yanilla
+      addBox(5.15, 2.1, 11.0, 5.4, 4.2, 0.28, MATS.whiteWall);  // Emmanuel Salanda
+      addBox(0, 2.1, 6.0, 7.8, 4.2, 0.28, MATS.whiteWall);      // Roldan Rosales
+
+      // Ceiling Fans & Modern Track Lights
+      [[-6, 14.5], [6, 14.5], [-6, 6.0], [6, 6.0]].forEach(([fx, fz]) => addCeilingFan(fx, fz));
+      addTrackLightRail(-5.15, 12.2, 5.0, 0);
+      addTrackLightRail(5.15, 12.2, 5.0, 0);
+      addTrackLightRail(0, 7.4, 7.2, 0);
+
+      // Welcome Podium at entrance
+      const pod = new THREE.Group();
+      pod.position.set(0, 0, 14.2);
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 0.6), MATS.darkWood);
+      pBody.position.y = 0.5;
+      pod.add(pBody);
+      const pPlaque = new THREE.Mesh(
+        new THREE.BoxGeometry(1.32, 0.86, 0.05),
+        [MATS.darkWood, MATS.darkWood, MATS.darkWood, MATS.darkWood, new THREE.MeshBasicMaterial({ map: makeWelcomePodiumTexture() }), MATS.darkWood]
+      );
+      pPlaque.position.set(0, 1.15, 0.04);
+      pPlaque.rotation.x = -0.5;
+      pod.add(pPlaque);
+      scene.add(pod);
+      colliders.push({ minX: -0.8, maxX: 0.8, minZ: 13.8, maxZ: 14.6 });
+
+      // =====================================================================
+      // ZONE 2: CENTRAL TERRACOTTA VERANDA & ATRIUM (X: -10..10, Z: -10..2)
+      // =====================================================================
+      addFloor(0, -4, 20, 12, MATS.terracotta, 0.008);
+      // Veranda covered roof perimeter (leaving open sunlit sky over center atrium!)
+      addCeiling(-6.6, -4, 6.8, 12, H);
+      addCeiling(6.6, -4, 6.8, 12, H);
+      addCeiling(0, 0.1, 6.4, 3.8, H);
+      addCeiling(0, -8.1, 6.4, 3.8, H);
+
+      // Central Sunlit Atrium Balustrade & Ochre Pillars (X: -3.2..3.2, Z: -6.2..-1.8)
+      const atrMinX = -3.2, atrMaxX = 3.2, atrMinZ = -6.2, atrMaxZ = -1.8;
+      // Sunken atrium visual well
+      addFloor(0, -4, 6.2, 4.2, new THREE.MeshStandardMaterial({ color: 0xb59c7a, roughness: 0.9 }), -0.45);
+      // Ochre parapet rails
+      addBox(0, 0.92, atrMaxZ, 6.5, 0.16, 0.24, MATS.ochre, false);
+      addBox(0, 0.92, atrMinZ, 6.5, 0.16, 0.24, MATS.ochre, false);
+      addBox(atrMinX, 0.92, -4, 0.24, 0.16, 4.5, MATS.ochre, false);
+      addBox(atrMaxX, 0.92, -4, 0.24, 0.16, 4.5, MATS.ochre, false);
+      addBox(0, 0.14, atrMaxZ, 6.5, 0.28, 0.28, MATS.ochre, false);
+      addBox(0, 0.14, atrMinZ, 6.5, 0.28, 0.28, MATS.ochre, false);
+      addBox(atrMinX, 0.14, -4, 0.28, 0.28, 4.5, MATS.ochre, false);
+      addBox(atrMaxX, 0.14, -4, 0.28, 0.28, 4.5, MATS.ochre, false);
+      // Single clean collider for the central atrium well
+      colliders.push({ minX: atrMinX - 0.15, maxX: atrMaxX + 0.15, minZ: atrMinZ - 0.15, maxZ: atrMaxZ + 0.15 });
+
+      // Stone Balusters around the atrium
+      const balGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.62, 6);
+      for (let bx = -2.6; bx <= 2.6; bx += 0.65) {
+        const b1 = new THREE.Mesh(balGeo, MATS.baluster); b1.position.set(bx, 0.56, atrMaxZ); scene.add(b1);
+        const b2 = new THREE.Mesh(balGeo, MATS.baluster); b2.position.set(bx, 0.56, atrMinZ); scene.add(b2);
+      }
+      for (let bz = -5.5; bz <= -2.5; bz += 0.75) {
+        const b3 = new THREE.Mesh(balGeo, MATS.baluster); b3.position.set(atrMinX, 0.56, bz); scene.add(b3);
+        const b4 = new THREE.Mesh(balGeo, MATS.baluster); b4.position.set(atrMaxX, 0.56, bz); scene.add(b4);
+      }
+
+      // Warm Ochre Corner Pillars supporting veranda roof
+      const ochrePillarGeo = new THREE.CylinderGeometry(0.24, 0.26, H, 10);
+      [[atrMinX, atrMinZ], [atrMaxX, atrMinZ], [atrMinX, atrMaxZ], [atrMaxX, atrMaxZ]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(ochrePillarGeo, MATS.ochre);
+        p.position.set(px, H / 2, pz);
+        scene.add(p);
+      });
+
+      // Hanging Heritage Lanterns on Veranda
+      [[-6.2, 0], [6.2, 0], [-6.2, -8], [6.2, -8], [0, -8.2]].forEach(([lx, lz]) => addHangingLantern(lx, lz));
+
+      // Veranda West Wall (open doorway Z: -5.5..-2.5 to West Machuca Corridor)
+      addBox(-10, H / 2, -0.25, 0.3, H, 4.5, MATS.woodPanel);
+      addBox(-10, H / 2, -7.75, 0.3, H, 4.5, MATS.woodPanel);
+      addBox(-10, 4.2, -4, 0.3, 1.2, 3.0, MATS.darkWood, false);
+
+      // Veranda East Wall (open doorway Z: -5.5..-2.5 to East Machuca Corridor)
+      addBox(10, H / 2, -0.25, 0.3, H, 4.5, MATS.woodPanel);
+      addBox(10, H / 2, -7.75, 0.3, H, 4.5, MATS.woodPanel);
+      addBox(10, 4.2, -4, 0.3, 1.2, 3.0, MATS.darkWood, false);
+
+      // Veranda North Wall (open doorway X: -3.5..3.5 to Outdoor Courtyard)
+      addBox(-6.75, H / 2, -10, 6.5, H, 0.3, MATS.whiteWall);
+      addBox(6.75, H / 2, -10, 6.5, H, 0.3, MATS.whiteWall);
+      addBox(0, 4.25, -10, 7.0, 1.1, 0.3, MATS.tealTrim, false);
+
+      // =====================================================================
+      // MACHUCA-TILED CORRIDORS (West: X -16..-10, East: X 10..16, Z: -5.5..-2.5)
+      // =====================================================================
+      // West Corridor
+      addFloor(-13, -4, 6, 3.1, MATS.machuca, 0.012);
+      addCeiling(-13, -4, 6.2, 3.2, 3.9);
+      addBox(-13, 1.95, -2.45, 6, 3.9, 0.24, MATS.woodPanel);
+      addBox(-13, 1.95, -5.55, 6, 3.9, 0.24, MATS.woodPanel);
+      addHangingLantern(-13, -4, 3.2);
+
+      // East Corridor
+      addFloor(13, -4, 6, 3.1, MATS.machuca, 0.012);
+      addCeiling(13, -4, 6.2, 3.2, 3.9);
+      addBox(13, 1.95, -2.45, 6, 3.9, 0.24, MATS.woodPanel);
+      addBox(13, 1.95, -5.55, 6, 3.9, 0.24, MATS.woodPanel);
+      addHangingLantern(13, -4, 3.2);
+
+      // =====================================================================
+      // ZONE 3: EM-AR HANDICRAFT 3D VITRINE WING (West: X -28..-16, Z: -12..4)
+      // =====================================================================
+      addFloor(-22, -4, 12, 16, MATS.darkFloor, 0.01);
+      addCeiling(-22, -4, 12.4, 16.4, H);
+      addCapizWall(-28, -4, 16, Math.PI / 2, H); // West perimeter Capiz windows
+      addBox(-22, H / 2, 4, 12, H, 0.3, MATS.whiteWall);
+      addBox(-22, H / 2, -12, 12, H, 0.3, MATS.whiteWall);
+      addBox(-22, 4.5, 3.82, 11.8, 0.55, 0.08, MATS.tealTrim, false);
+      addBox(-22, 4.5, -11.82, 11.8, 0.55, 0.08, MATS.tealTrim, false);
+      // East wall with doorway to West Corridor (Z: -5.5..-2.5)
+      addBox(-16, H / 2, 0.75, 0.3, H, 6.5, MATS.whiteWall);
+      addBox(-16, H / 2, -8.75, 0.3, H, 6.5, MATS.whiteWall);
+      addBox(-16, 4.2, -4, 0.3, 1.2, 3.0, MATS.tealTrim, false);
+      addTrackLightRail(-22, -4, 12, Math.PI / 2);
+
+      // =====================================================================
+      // ZONE 4: CONTEMPORARY & DRAWING WING (East: X 16..28, Z: -8..6)
+      // =====================================================================
+      addFloor(22, -1, 12, 14, MATS.darkFloor, 0.01);
+      addCeiling(22, -1, 12.4, 14.4, H);
+      addBox(22, H / 2, 6, 12, H, 0.3, MATS.whiteWall);       // South wall (Geoffrey Miller)
+      addBox(28, H / 2, -1, 0.3, H, 14, MATS.whiteWall);      // East wall (Allesandra Absalon)
+      // West wall with doorway to East Corridor (Z: -5.5..-2.5)
+      addBox(16, H / 2, 1.75, 0.3, H, 8.5, MATS.whiteWall);
+      addBox(16, H / 2, -6.75, 0.3, H, 2.5, MATS.whiteWall);
+      addBox(16, 4.2, -4, 0.3, 1.2, 3.0, MATS.tealTrim, false);
+      // North wall with wide archway (X: 19.5..24.5) to Photo & Mural Wing
+      addBox(17.75, H / 2, -8, 3.5, H, 0.3, MATS.whiteWall);
+      addBox(26.25, H / 2, -8, 3.5, H, 0.3, MATS.whiteWall);
+      addBox(22, 4.3, -8, 5.0, 1.0, 0.3, MATS.tealTrim, false);
+      // Floating Partition for Andrea Lou Anggay
+      addBox(22.0, 2.05, -1.0, 5.4, 4.1, 0.28, MATS.whiteWall);
+      addTrackLightRail(22, 4.5, 8.5, 0);
+      addTrackLightRail(26.2, -1, 9.5, Math.PI / 2);
+
+      // =====================================================================
+      // ZONE 5: PHOTOGRAPHY & COMMUNITY MURAL WING (North-East: X 14..28, Z: -22..-8)
+      // =====================================================================
+      addFloor(21, -15, 14, 14, MATS.darkFloor, 0.01);
+      addCeiling(21, -15, 14.4, 14.4, H);
+      // Moodier charcoal-slate walls for dramatic photography & mural spotlighting
+      addBox(21, H / 2, -22, 14, H, 0.3, MATS.moodyWall);  // North Mural Wall (SICAP)
+      addBox(14, H / 2, -15, 0.3, H, 14, MATS.moodyWall);  // West Wall (Jayson Nanea)
+      addBox(28, H / 2, -15, 0.3, H, 14, MATS.moodyWall);  // East Wall (Rendell Ramallosa)
+      addBox(15.0, H / 2, -8, 2.2, H, 0.3, MATS.moodyWall);
+      addTrackLightRail(21, -20.2, 10.5, 0);
+      addTrackLightRail(15.8, -15, 9.5, Math.PI / 2);
+      addTrackLightRail(26.2, -15, 9.5, Math.PI / 2);
+
+      // =====================================================================
+      // ZONE 6: OUTDOOR ARTISTS' TRIBUTE COURTYARD (North: X -12..12, Z: -28..-10)
+      // =====================================================================
+      const lawn = new THREE.Mesh(
+        new THREE.PlaneGeometry(120, 120),
+        new THREE.MeshStandardMaterial({ map: SHARED_TEX.grass, roughness: 0.95 })
+      );
+      lawn.rotation.x = -Math.PI / 2;
+      lawn.position.set(0, -0.04, -8);
+      scene.add(lawn);
+
+      const paverMat = new THREE.MeshStandardMaterial({ map: SHARED_TEX.paver, roughness: 0.85 });
+      addFloor(0, -18.5, 7.2, 17, paverMat, 0.005);
+      addFloor(0, -22.5, 16, 6.2, paverMat, 0.006);
+
+      // Two Illuminated White Tribute Billboards
+      addTributeBillboard(-4.3, -24.2, 0.16, 'artists');
+      addTributeBillboard(4.3, -24.2, -0.16, 'partners');
+
+      // Low-Poly Trees framing courtyard & perimeter windows
+      [
+        [-10.5, -16, 1.1], [-10.8, -25, 1.25], [10.5, -16, 1.15], [10.8, -25, 1.2],
+        [-2.5, -28.5, 1.1], [3.5, -28.5, 1.2], [-15, 12, 1.15], [15, 12, 1.15],
+        [-32, -2, 1.2], [-32, -10, 1.1]
+      ].forEach(([tx, tz, sc]) => addStylizedTree(tx, tz, sc));
+
+      // Courtyard Benches
+      addBench(-5.5, -16.5, Math.PI / 2);
+      addBench(5.5, -16.5, Math.PI / 2);
+    }
+
+    function addBench(x, z, rotY) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.56), MATS.warmWood);
+      seat.position.y = 0.46;
+      g.add(seat);
+      for (let lx of [-0.78, 0.78]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.48), MATS.darkWood);
+        leg.position.set(lx, 0.21, 0);
+        g.add(leg);
+      }
+      scene.add(g);
+      const hw = rotY === 0 ? 1.0 : 0.35, hd = rotY === 0 ? 0.35 : 1.0;
+      colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+    }
+
+    function addTributeBillboard(x, z, rotY, kind) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+
+      for (let px of [-2.1, 2.1]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 3.6, 8), MATS.trackMetal);
+        post.position.set(px, 1.8, 0);
+        g.add(post);
+      }
+      const frontMat = new THREE.MeshBasicMaterial({ map: makeTributeBoardTexture(kind) });
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(4.8, 2.9, 0.12),
+        [MATS.trackMetal, MATS.trackMetal, MATS.trackMetal, MATS.trackMetal, frontMat, MATS.whiteWall]
+      );
+      panel.position.y = 2.4;
+      g.add(panel);
+
+      // Lightweight emissive gooseneck lamps (no extra PointLights)
+      for (let lx of [-1.2, 1.2]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.65), MATS.trackMetal);
+        arm.position.set(lx, 3.92, 0.3);
+        g.add(arm);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), MATS.sconceGlow);
+        bulb.position.set(lx, 3.82, 0.62);
+        g.add(bulb);
+      }
+      scene.add(g);
+      colliders.push({ minX: x - 2.4, maxX: x + 2.4, minZ: z - 0.5, maxZ: z + 0.5 });
+    }
+
+    /*************************************************************************
+     * 6. MOUNT 26 FRAMED 2D ARTWORKS + AUTO-LOAD FROM RELATIVE FOLDERS
+     *************************************************************************/
+    function build2DArtworks() {
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.45 });
+      const matBoardMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f5, roughness: 0.85 });
+
+      ARTWORKS_2D.forEach(art => {
+        const g = new THREE.Group();
+        g.position.set(art.pos.x, art.pos.y, art.pos.z);
+        g.rotation.y = art.rotY;
+
+        const w = art.size.w, h = art.size.h;
+        const pad = 0.11, fThick = 0.07, fDepth = 0.06;
+
+        // Frame
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(w + pad * 2 + fThick * 2, h + pad * 2 + fThick * 2, fDepth), frameMat);
+        frame.position.z = fDepth / 2;
+        g.add(frame);
+
+        // White Mat
+        const mat = new THREE.Mesh(new THREE.BoxGeometry(w + pad * 2, h + pad * 2, 0.015), matBoardMat);
+        mat.position.z = fDepth + 0.005;
+        g.add(mat);
+
+        // Hover highlight outline
+        const hl = new THREE.Mesh(
+          new THREE.BoxGeometry(w + pad * 2 + fThick * 2 + 0.08, h + pad * 2 + fThick * 2 + 0.08, 0.018),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0 })
+        );
+        hl.position.z = 0.012;
+        g.add(hl);
+
+        // Procedural placeholder texture first
+        const phCanvas = makePlaceholderArtworkCanvas(art);
+        const phTex = new THREE.CanvasTexture(phCanvas);
+        const artMat = new THREE.MeshBasicMaterial({ map: phTex });
+        const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), artMat);
+        artMesh.position.z = fDepth + 0.018;
+        artMesh.userData = { exhibitId: art.id };
+        g.add(artMesh);
+        interactiveMeshes.push(artMesh);
+
+        // Adjacent Wall Plaque
+        const pTex = makePlaqueTexture(art);
+        const plaqueMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.26, 0.015),
+          [matBoardMat, matBoardMat, matBoardMat, matBoardMat, new THREE.MeshBasicMaterial({ map: pTex }), matBoardMat]
+        );
+        plaqueMesh.position.set(w / 2 + pad + fThick + 0.26, -h / 2 + 0.18, 0.01);
+        plaqueMesh.userData = { exhibitId: art.id };
+        g.add(plaqueMesh);
+        interactiveMeshes.push(plaqueMesh);
+
+        scene.add(g);
+
+        exhibitRegistry[art.id] = {
+          item: art,
+          artMesh,
+          plaqueMesh,
+          highlightMesh: hl,
+          dataUrl: phCanvas.toDataURL('image/jpeg', 0.85),
+          loadedReal: false
+        };
+
+        // Attempt auto-load from relative artist folder path
+        tryAutoLoadTexture(art.id, art.imageSrc);
+      });
+    }
+
+    function tryAutoLoadTexture(id, url) {
+      if (!url) return;
+      const entry = exhibitRegistry[id];
+      if (!entry) return;
+      const img = new Image();
+      img.onload = () => {
+        applyImageToExhibit(id, img, url);
+      };
+      img.onerror = () => { console.warn("Missing exhibit image:", url); };
+      img.src = encodeURI(url);
+    }
+
+    function applyImageToExhibit(id, imgEl, srcUrl) {
+      const entry = exhibitRegistry[id];
+      if (!entry) return;
+      entry.dataUrl = srcUrl;
+      entry.loadedReal = true;
+      if (entry.artMesh) {
+        const tex = new THREE.Texture(imgEl);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        entry.artMesh.material.map = tex;
+        entry.artMesh.material.needsUpdate = true;
+      }
+      if (activeInspectId === id) {
+        document.getElementById('inspect-img').src = srcUrl;
+      }
+      updateLoadedCount();
+    }
+
+    /*************************************************************************
+     * 7. BUILD 8 CUSTOM LOW-POLY 3D EM-AR HANDICRAFT VITRINES
+     *************************************************************************/
+    function build3DHandicraftVitrines() {
+      HANDICRAFTS_3D.forEach(craft => {
+        const g = new THREE.Group();
+        g.position.set(craft.pos.x, 0, craft.pos.z);
+        g.rotation.y = craft.rotY;
+
+        // 1. Dark Wood Pedestal Base (1.3m x 0.92m x 1.1m)
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.92, 1.1), MATS.darkWood);
+        base.position.y = 0.46;
+        g.add(base);
+        const topPad = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.04, 1.02), MATS.creamFabric);
+        topPad.position.y = 0.94;
+        g.add(topPad);
+
+        // 2. Glass Display Case Enclosure (0.92m .. 2.38m)
+        const glassBox = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.44, 1.04), MATS.glass);
+        glassBox.position.y = 1.66;
+        g.add(glassBox);
+
+        // Thin dark corner mullions & top cap with emissive light strip
+        for (let sx of [-0.62, 0.62]) {
+          for (let sz of [-0.52, 0.52]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.48, 0.04), MATS.darkWood);
+            post.position.set(sx, 1.66, sz);
+            g.add(post);
+          }
+        }
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.1, 1.12), MATS.darkWood);
+        cap.position.y = 2.43;
+        g.add(cap);
+        const lightPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), MATS.sconceGlow);
+        lightPanel.rotation.x = Math.PI / 2;
+        lightPanel.position.y = 2.37;
+        g.add(lightPanel);
+
+        // Hover golden rim highlight
+        const hl = new THREE.Mesh(
+          new THREE.BoxGeometry(1.36, 0.05, 1.16),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0 })
+        );
+        hl.position.y = 0.94;
+        g.add(hl);
+
+        // 3. Custom 3D Craft Model centered on pedestal (y = 0.96)
+        const model = createCraft3DModel(craft.modelType);
+        model.position.y = 0.96;
+        g.add(model);
+
+        // 4. Front Plaque on Pedestal
+        const pTex = makePlaqueTexture(craft);
+        const plaqueMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.46, 0.30),
+          new THREE.MeshBasicMaterial({ map: pTex })
+        );
+        plaqueMesh.position.set(0, 0.54, 0.56);
+        plaqueMesh.userData = { exhibitId: craft.id };
+        g.add(plaqueMesh);
+
+        // 5. Invisible Clickable Hitbox covering the glass case
+        const hitBox = new THREE.Mesh(
+          new THREE.BoxGeometry(1.32, 2.4, 1.12),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitBox.position.y = 1.2;
+        hitBox.userData = { exhibitId: craft.id };
+        g.add(hitBox);
+        interactiveMeshes.push(hitBox, plaqueMesh);
+
+        scene.add(g);
+        colliders.push({ minX: craft.pos.x - 0.78, maxX: craft.pos.x + 0.78, minZ: craft.pos.z - 0.72, maxZ: craft.pos.z + 0.72 });
+
+        // Generate clean preview card for modal (auto-replaced if real photo is loaded)
+        const phCanvas = makePlaceholderArtworkCanvas({
+          title: craft.title, artist: craft.artist, medium: craft.medium,
+          size: { w: 1.5, h: 1.5 }, palette: ['#78350f', '#d97706', '#fef3c7']
+        });
+
+        exhibitRegistry[craft.id] = {
+          item: craft,
+          artMesh: null,
+          plaqueMesh,
+          highlightMesh: hl,
+          dataUrl: phCanvas.toDataURL('image/jpeg', 0.85),
+          loadedReal: false
+        };
+
+        tryAutoLoadTexture(craft.id, craft.imageSrc);
+      });
+    }
+
+    // Low-poly 3D handicraft geometry builders
+    function createCraft3DModel(type) {
+      const g = new THREE.Group();
+
+      if (type === 'tampipi') {
+        // Open rectangular woven chest with hinged lid & twin leather straps
+        const bottom = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.22, 0.52), MATS.buri);
+        bottom.position.y = 0.11;
+        g.add(bottom);
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.44), new THREE.MeshStandardMaterial({ color: 0x6b4c28, roughness: 0.9 }));
+        inner.position.y = 0.14;
+        g.add(inner);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.52), MATS.buri);
+        lid.position.set(0, 0.44, -0.24);
+        lid.rotation.x = -1.35;
+        g.add(lid);
+        for (let sx of [-0.18, 0.18]) {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.06), MATS.leather);
+          strap.position.set(sx, 0.23, -0.24);
+          g.add(strap);
+        }
+      } else if (type === 'house_chest') {
+        // Pair of woven house chests with pitched gable roofs & leather patches
+        const buildHouse = (open) => {
+          const h = new THREE.Group();
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.34), MATS.buri);
+          box.position.y = 0.13;
+          h.add(box);
+          const patch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.02), MATS.leather);
+          patch.position.set(0, 0.14, 0.175);
+          h.add(patch);
+          // Pitched gable roof
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.4, 3), MATS.buri);
+          roof.rotation.z = Math.PI / 2;
+          roof.rotation.x = Math.PI / 2;
+          if (open) {
+            roof.position.set(0, 0.42, -0.14);
+            roof.rotation.y = 0.4;
+          } else {
+            roof.position.set(0, 0.32, 0);
+          }
+          h.add(roof);
+          return h;
+        };
+        const h1 = buildHouse(true); h1.position.set(-0.26, 0, 0.04); h1.rotation.y = 0.22; g.add(h1);
+        const h2 = buildHouse(false); h2.position.set(0.26, 0, -0.04); h2.rotation.y = -0.25; g.add(h2);
+      } else if (type === 'dampino') {
+        // Horizontal + vertical woven tissue boxes with dark oval cutouts
+        const slotMat = new THREE.MeshBasicMaterial({ color: 0x1c140e });
+        const horiz = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.26), MATS.buri);
+        horiz.position.set(-0.22, 0.1, 0.08);
+        horiz.rotation.y = 0.18;
+        g.add(horiz);
+        const slot1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.05), slotMat);
+        slot1.position.set(-0.22, 0.205, 0.08);
+        slot1.rotation.y = 0.18;
+        g.add(slot1);
+
+        const vert = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.44, 0.22), MATS.buri);
+        vert.position.set(0.24, 0.22, -0.06);
+        vert.rotation.y = -0.18;
+        g.add(vert);
+        const slot2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.02), slotMat);
+        slot2.position.set(0.22, 0.22, 0.055);
+        slot2.rotation.y = -0.18;
+        g.add(slot2);
+      } else if (type === 'sinag') {
+        // Smooth rounded hardwood base + glowing emissive woven twine globe
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.18, 16), MATS.warmWood);
+        base.position.y = 0.09;
+        g.add(base);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 12), MATS.twineGlow);
+        globe.position.y = 0.42;
+        g.add(globe);
+        // Decorative twine wireframe cage around glowing globe
+        const cage = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.298, 1),
+          new THREE.MeshBasicMaterial({ color: 0xb89660, wireframe: true })
+        );
+        cage.position.y = 0.42;
+        g.add(cage);
+      } else if (type === 'lolli') {
+        // Circular radial raffia hand fan mounted on sleek museum stand
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.06, 12), MATS.darkWood);
+        stand.position.y = 0.03;
+        g.add(stand);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.42, 8), MATS.buri);
+        handle.position.y = 0.24;
+        g.add(handle);
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.025, 20), MATS.raffia);
+        fan.rotation.x = Math.PI / 2;
+        fan.position.y = 0.72;
+        g.add(fan);
+      } else if (type === 'adala') {
+        // Tapered woven carry-all tote with white fabric rim & leather arched handles
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.23, 0.42, 16), MATS.buri);
+        body.position.y = 0.21;
+        g.add(body);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 18), MATS.creamFabric);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.42;
+        g.add(rim);
+        for (let hz of [-0.14, 0.14]) {
+          const hArch = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 6, 14, Math.PI), MATS.leather);
+          hArch.position.set(0, 0.42, hz);
+          g.add(hArch);
+        }
+      } else if (type === 'pina') {
+        // Crescent beaded handbag with arched beaded handle & front flap
+        const bag = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), MATS.beads);
+        bag.scale.set(1.15, 0.85, 0.48);
+        bag.position.y = 0.24;
+        g.add(bag);
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.06), MATS.beads);
+        flap.position.set(0, 0.30, 0.13);
+        g.add(flap);
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 8, 16, Math.PI), MATS.beads);
+        handle.position.set(0, 0.36, 0);
+        g.add(handle);
+      } else {
+        // Stacked Buri Storage Boxes
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.50), MATS.buri);
+        b1.position.y = 0.13;
+        g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.42), MATS.buri);
+        b2.position.set(0, 0.47, 0);
+        b2.rotation.y = 0.12;
+        g.add(b2);
+      }
+      return g;
+    }
+
+    /*************************************************************************
+     * 8. GUIDED AUTO-TOUR PATH (Highlights All 6 Zones)
+     *************************************************************************/
+    function buildAutoTourStops() {
+      autoTour.stops = [
+        { title: 'Grand Main Hall — Welcome', meta: 'Modernized Casa Comunidad de Tayabas', pos: new THREE.Vector3(0, 1.65, 16.0), yaw: 0, pitch: -0.02 },
+        { title: 'Knel Arthur Yanilla Collection', meta: 'Grand Main Hall • Acrylic Works', pos: new THREE.Vector3(-5.15, 1.65, 14.3), yaw: 0, pitch: 0.03 },
+        { title: 'Emmanuel Salanda Collection', meta: 'Grand Main Hall • Acrylic Works', pos: new THREE.Vector3(5.15, 1.65, 14.3), yaw: 0, pitch: 0.03 },
+        { title: 'Roldan Rosales Collection', meta: 'Grand Main Hall • Heritage & Nature', pos: new THREE.Vector3(0, 1.65, 9.4), yaw: 0, pitch: 0.03 },
+        { title: 'Central Terracotta Veranda & Atrium', meta: 'Heritage Hub Connecting All Wings', pos: new THREE.Vector3(0, 1.65, 0.2), yaw: 0, pitch: -0.02 },
+        { title: 'EM-AR Handicraft 3D Vitrine Wing', meta: '8 Custom 3D-Modeled Local Crafts', pos: new THREE.Vector3(-22.0, 1.65, 1.8), yaw: Math.PI, pitch: -0.06 },
+        { title: 'Sinag Lamp & Buri Crafts', meta: 'EM-AR Handicraft 3D Wing', pos: new THREE.Vector3(-22.0, 1.65, -7.2), yaw: Math.PI * 0.72, pitch: -0.06 },
+        { title: 'Contemporary & Drawing Wing', meta: 'Geoffrey Miller • Allesandra Absalon • Andrea Lou Anggay', pos: new THREE.Vector3(21.8, 1.65, 2.4), yaw: 0, pitch: 0.02 },
+        { title: 'Geoffrey Miller — Graphite & Ink', meta: 'Contemporary & Drawing Wing', pos: new THREE.Vector3(21.8, 1.65, 2.4), yaw: Math.PI, pitch: 0.03 },
+        { title: 'SICAP Community Mural Wall', meta: 'Photography & Community Mural Wing', pos: new THREE.Vector3(21.0, 1.65, -16.5), yaw: 0, pitch: 0.04 },
+        { title: 'Jayson Nanea & Rendell Ramallosa', meta: 'Street & Night Festival Photography', pos: new THREE.Vector3(21.0, 1.65, -14.8), yaw: Math.PI / 2, pitch: 0.02 },
+        { title: 'Outdoor Artists’ Tribute Courtyard', meta: 'Honoring All 10 Tayabas Artists, TCAO & CCT BCAEd', pos: new THREE.Vector3(0, 1.65, -17.5), yaw: 0, pitch: 0.04 }
+      ];
+    }
+
+    /*************************************************************************
+     * 9. NAVIGATION, COLLISION & ROOM DETECTION
+     *************************************************************************/
+    function isPositionBlocked(x, z) {
+      const r = player.radius;
+      if (x < -27.3 || x > 27.3 || z > 17.3 || z < -27.2) return true;
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+      }
+      return false;
+    }
+
+    function updateRoomIndicator() {
+      const x = player.pos.x, z = player.pos.z;
+      let label = 'Grand Main Hall', key = 'mainhall';
+
+      if (z >= 2.0 && x >= -12 && x <= 12) {
+        label = 'Grand Main Hall'; key = 'mainhall';
+      } else if (x < -15.5) {
+        label = 'EM-AR Handicraft 3D Wing'; key = 'handicraft';
+      } else if (x > 13.5 && z < -8.0) {
+        label = 'Photography & Community Mural Wing'; key = 'photomural';
+      } else if (x > 15.5 && z >= -8.0) {
+        label = 'Contemporary & Drawing Wing'; key = 'contemporary';
+      } else if (z < -10.0 && x >= -12 && x <= 12) {
+        label = 'Outdoor Artists’ Tribute Courtyard'; key = 'courtyard';
+      } else {
+        label = 'Central Terracotta Veranda & Atrium'; key = 'veranda';
+      }
+
+      const el = document.getElementById('room-indicator');
+      if (el.textContent !== label) {
+        el.textContent = label;
+        document.querySelectorAll('.teleport-btn').forEach(btn => {
+          const active = btn.dataset.teleport === key;
+          btn.classList.toggle('bg-amber-500', active);
+          btn.classList.toggle('text-stone-950', active);
+          btn.classList.toggle('text-stone-200', !active);
+          btn.classList.toggle('hover:bg-white/10', !active);
+        });
+      }
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
+    }
+    function smoothstep(t) { return t * t * (3 - 2 * t); }
+
+    function teleportToZone(zoneKey) {
+      const target = TELEPORT_ZONES[zoneKey];
+      if (!target) return;
+      stopAutoTour();
+      transition = {
+        startPos: player.pos.clone(), endPos: target.pos.clone(),
+        startYaw: player.yaw, endYaw: target.yaw,
+        startPitch: player.pitch, endPitch: target.pitch,
+        elapsed: 0, duration: 0.95
+      };
+    }
+
+    function glideToExhibit(id) {
+      const entry = exhibitRegistry[id];
+      if (!entry) return;
+      stopAutoTour();
+      const it = entry.item;
+      const normal = new THREE.Vector3(Math.sin(it.rotY), 0, Math.cos(it.rotY));
+      const dist = it.type === '3d' ? 2.4 : 2.7;
+      const targetPos = new THREE.Vector3(it.pos.x, 1.65, it.pos.z).addScaledVector(normal, dist);
+      const targetYaw = Math.atan2(-(it.pos.x - targetPos.x), -(it.pos.z - targetPos.z));
+      transition = {
+        startPos: player.pos.clone(), endPos: targetPos,
+        startYaw: player.yaw, endYaw: targetYaw,
+        startPitch: player.pitch, endPitch: it.type === '3d' ? -0.1 : 0.04,
+        elapsed: 0, duration: 1.05
+      };
+    }
+
+    /*************************************************************************
+     * 10. AUTO-TOUR, MODALS & CURATOR STUDIO
+     *************************************************************************/
+    function startAutoTour() {
+      if (autoTour.active) return;
+      transition = null;
+      autoTour.active = true;
+      autoTour.index = 0;
+      autoTour.phase = 'travel';
+      autoTour.timer = 0;
+      autoTour.startPos.copy(player.pos);
+      autoTour.startYaw = player.yaw;
+      autoTour.startPitch = player.pitch;
+
+      document.getElementById('icon-tour-play').classList.add('hidden');
+      document.getElementById('icon-tour-stop').classList.remove('hidden');
+      document.getElementById('label-autotour').textContent = 'Stop Tour';
+      document.getElementById('autotour-banner').classList.remove('hidden');
+      updateTourBanner();
+    }
+
+    function stopAutoTour() {
+      if (!autoTour.active) return;
+      autoTour.active = false;
+      document.getElementById('icon-tour-play').classList.remove('hidden');
+      document.getElementById('icon-tour-stop').classList.add('hidden');
+      document.getElementById('label-autotour').textContent = 'Auto-Tour';
+      document.getElementById('autotour-banner').classList.add('hidden');
+    }
+
+    function updateTourBanner() {
+      const stop = autoTour.stops[autoTour.index];
+      document.getElementById('tour-step-counter').textContent = `${autoTour.index + 1} / ${autoTour.stops.length}`;
+      document.getElementById('tour-art-title').textContent = stop.title;
+      document.getElementById('tour-art-meta').textContent = stop.meta;
+    }
+
+    function updateAutoTour(dt) {
+      if (!autoTour.active) return;
+      const stop = autoTour.stops[autoTour.index];
+      autoTour.timer += dt;
+      if (autoTour.phase === 'travel') {
+        const t = Math.min(1, autoTour.timer / autoTour.travelDuration);
+        const e = smoothstep(t);
+        player.pos.lerpVectors(autoTour.startPos, stop.pos, e);
+        player.yaw = lerpAngle(autoTour.startYaw, stop.yaw, e);
+        player.pitch = THREE.MathUtils.lerp(autoTour.startPitch, stop.pitch, e);
+        document.getElementById('tour-progress-bar').style.width = `${(t * 25).toFixed(1)}%`;
+        if (t >= 1) { autoTour.phase = 'pause'; autoTour.timer = 0; }
+      } else {
+        const t = Math.min(1, autoTour.timer / autoTour.pauseDuration);
+        document.getElementById('tour-progress-bar').style.width = `${(25 + t * 75).toFixed(1)}%`;
+        if (t >= 1) {
+          autoTour.index = (autoTour.index + 1) % autoTour.stops.length;
+          autoTour.phase = 'travel'; autoTour.timer = 0;
+          autoTour.startPos.copy(player.pos);
+          autoTour.startYaw = player.yaw; autoTour.startPitch = player.pitch;
+          updateTourBanner();
+        }
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'glass-heritage rounded-xl px-4 py-2.5 text-xs font-medium text-amber-50 shadow-xl transition-all duration-300';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    function updateLoadedCount() {
+      const count = Object.values(exhibitRegistry).filter(e => e.loadedReal).length;
+      document.getElementById('folder-match-count').textContent = `${count} / ${ALL_EXHIBITS.length} loaded`;
+    }
+
+    function openInspectModal(id) {
+      const entry = exhibitRegistry[id];
+      if (!entry) return;
+      stopAutoTour();
+      if (document.pointerLockElement) document.exitPointerLock();
+      activeInspectId = id;
+      const it = entry.item;
+      document.getElementById('inspect-img').src = entry.dataUrl;
+      document.getElementById('inspect-wing').textContent = it.wing;
+      document.getElementById('inspect-title').textContent = it.title;
+      document.getElementById('inspect-artist').textContent = it.artist;
+      document.getElementById('inspect-medium').textContent = it.medium;
+      document.getElementById('inspect-year').textContent = it.year;
+      document.getElementById('inspect-desc').textContent = it.description;
+      const m = document.getElementById('inspect-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeInspectModal() {
+      activeInspectId = null;
+      const m = document.getElementById('inspect-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function populateCuratorSelect() {
+      const sel = document.getElementById('curator-slot-select');
+      sel.innerHTML = '';
+      ALL_EXHIBITS.forEach((it, idx) => {
+        const opt = document.createElement('option');
+        opt.value = it.id;
+        const badge = it.type === '3d' ? '[3D Craft]' : '[2D Art]';
+        opt.textContent = `${String(idx + 1).padStart(2, '0')} ${badge} ${it.title} — ${it.artist}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function loadCuratorForm(id) {
+      const entry = exhibitRegistry[id];
+      if (!entry) return;
+      const it = entry.item;
+      document.getElementById('curator-slot-select').value = id;
+      document.getElementById('curator-preview-img').src = entry.dataUrl;
+      document.getElementById('curator-title').value = it.title;
+      document.getElementById('curator-artist').value = it.artist;
+      document.getElementById('curator-medium').value = it.medium;
+      document.getElementById('curator-year').value = it.year;
+      document.getElementById('curator-desc').value = it.description;
+    }
+
+    function openCuratorDrawer(id) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      populateCuratorSelect();
+      loadCuratorForm(id || ALL_EXHIBITS[0].id);
+      document.getElementById('curator-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeCuratorDrawer() {
+      document.getElementById('curator-drawer').classList.add('translate-x-full');
+    }
+
+    /*************************************************************************
+     * 11. EVENT BINDINGS
+     *************************************************************************/
+    function bindEvents() {
+      const container = document.getElementById('canvas-container');
+
+      const enter = (tour) => {
+        museumEntered = true;
+        const s = document.getElementById('splash-screen');
+        s.style.opacity = '0';
+        setTimeout(() => s.style.display = 'none', 550);
+        document.getElementById('hud-top').style.opacity = '1';
+        document.getElementById('hud-bottom').style.opacity = '1';
+        if (tour) startAutoTour();
+      };
+      document.getElementById('btn-enter-museum').addEventListener('click', () => enter(false));
+      document.getElementById('btn-enter-autotour').addEventListener('click', () => enter(true));
+
+      // Keyboard
+      window.addEventListener('keydown', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === 'w') keys.w = true;
+        if (k === 's') keys.s = true;
+        if (k === 'a') keys.a = true;
+        if (k === 'd') keys.d = true;
+        if (e.key === 'ArrowUp') keys.up = true;
+        if (e.key === 'ArrowDown') keys.down = true;
+        if (e.key === 'ArrowLeft') keys.left = true;
+        if (e.key === 'ArrowRight') keys.right = true;
+        if (e.key === 'Escape') { closeInspectModal(); closeCuratorDrawer(); }
+        if (keys.w || keys.s || keys.a || keys.d || keys.up || keys.down || keys.left || keys.right) {
+          stopAutoTour(); transition = null;
+        }
+      });
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w') keys.w = false;
+        if (k === 's') keys.s = false;
+        if (k === 'a') keys.a = false;
+        if (k === 'd') keys.d = false;
+        if (e.key === 'ArrowUp') keys.up = false;
+        if (e.key === 'ArrowDown') keys.down = false;
+        if (e.key === 'ArrowLeft') keys.left = false;
+        if (e.key === 'ArrowRight') keys.right = false;
+      });
+
+      // Touch D-pad
+      document.querySelectorAll('.move-btn').forEach(btn => {
+        const dir = btn.dataset.move;
+        const set = v => { touchMove[dir] = v; if (v) { stopAutoTour(); transition = null; } };
+        btn.addEventListener('mousedown', () => set(true));
+        btn.addEventListener('mouseup', () => set(false));
+        btn.addEventListener('mouseleave', () => set(false));
+        btn.addEventListener('touchstart', e => { e.preventDefault(); set(true); }, { passive: false });
+        btn.addEventListener('touchend', e => { e.preventDefault(); set(false); }, { passive: false });
+      });
+
+      // Teleport bar
+      document.querySelectorAll('.teleport-btn').forEach(btn => {
+        btn.addEventListener('click', () => teleportToZone(btn.dataset.teleport));
+      });
+
+      // Auto-tour & FPS Look
+      document.getElementById('btn-day-night').addEventListener('click', () => setTimeOfDay(dayMode));
+      document.getElementById('btn-autotour').addEventListener('click', () => autoTour.active ? stopAutoTour() : startAutoTour());
+      document.getElementById('btn-tour-stop-inline').addEventListener('click', stopAutoTour);
+      document.getElementById('btn-fps-lock').addEventListener('click', () => {
+        if (!isPointerLocked) container.requestPointerLock && container.requestPointerLock();
+        else document.exitPointerLock && document.exitPointerLock();
+      });
+      document.addEventListener('pointerlockchange', () => {
+        isPointerLocked = document.pointerLockElement === container;
+        document.getElementById('fps-crosshair').style.display = isPointerLocked ? 'block' : 'none';
+        document.getElementById('label-fps-lock').textContent = isPointerLocked ? 'Exit FPS' : 'FPS Look';
+      });
+
+      // Drag look & raycast click
+      container.addEventListener('mousedown', e => {
+        if (!museumEntered || isPointerLocked) return;
+        isDragging = true; dragMoved = false; lastMouseX = e.clientX; lastMouseY = e.clientY;
+        container.classList.add('dragging');
+      });
+      window.addEventListener('mousemove', e => {
+        if (!museumEntered) return;
+        if (isPointerLocked) {
+          stopAutoTour(); transition = null;
+          player.yaw -= e.movementX * 0.0022;
+          player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0022, -1.05, 1.05);
+          return;
+        }
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        if (isDragging) {
+          const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) { dragMoved = true; stopAutoTour(); transition = null; }
+          player.yaw += dx * 0.0042;
+          player.pitch = THREE.MathUtils.clamp(player.pitch + dy * 0.0036, -1.0, 1.0);
+          lastMouseX = e.clientX; lastMouseY = e.clientY;
+        }
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; container.classList.remove('dragging'); });
+
+      // Touch drag look
+      let tX = 0, tY = 0, tMoved = false;
+      container.addEventListener('touchstart', e => {
+        if (!museumEntered || e.touches.length !== 1) return;
+        tX = e.touches[0].clientX; tY = e.touches[0].clientY; tMoved = false;
+      }, { passive: true });
+      container.addEventListener('touchmove', e => {
+        if (!museumEntered || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - tX, dy = e.touches[0].clientY - tY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) { tMoved = true; stopAutoTour(); transition = null; }
+        player.yaw += dx * 0.0052;
+        player.pitch = THREE.MathUtils.clamp(player.pitch + dy * 0.0042, -0.95, 0.95);
+        tX = e.touches[0].clientX; tY = e.touches[0].clientY;
+      }, { passive: true });
+
+      // Click exhibit to inspect
+      container.addEventListener('click', e => {
+        if (!museumEntered || dragMoved || tMoved) return;
+        const ndc = isPointerLocked ? new THREE.Vector2(0, 0) : new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0 && hits[0].distance < 13) {
+          const id = hits[0].object.userData.exhibitId;
+          if (id) openInspectModal(id);
+        }
+      });
+
+      // Modal navigation
+      document.getElementById('btn-inspect-close').addEventListener('click', closeInspectModal);
+      document.getElementById('inspect-modal').addEventListener('click', e => { if (e.target.id === 'inspect-modal') closeInspectModal(); });
+      document.getElementById('btn-inspect-prev').addEventListener('click', () => {
+        const i = ALL_EXHIBITS.findIndex(x => x.id === activeInspectId);
+        openInspectModal(ALL_EXHIBITS[(i - 1 + ALL_EXHIBITS.length) % ALL_EXHIBITS.length].id);
+      });
+      document.getElementById('btn-inspect-next').addEventListener('click', () => {
+        const i = ALL_EXHIBITS.findIndex(x => x.id === activeInspectId);
+        openInspectModal(ALL_EXHIBITS[(i + 1) % ALL_EXHIBITS.length].id);
+      });
+      document.getElementById('btn-inspect-edit').addEventListener('click', () => {
+        const id = activeInspectId; closeInspectModal(); openCuratorDrawer(id);
+      });
+
+      // Curator Studio Drawer
+      document.getElementById('btn-curator-open').addEventListener('click', () => openCuratorDrawer());
+      document.getElementById('btn-curator-close').addEventListener('click', closeCuratorDrawer);
+      document.getElementById('curator-slot-select').addEventListener('change', e => loadCuratorForm(e.target.value));
+
+      // 1-CLICK OFFLINE FOLDER LOADER
+      document.getElementById('curator-folder-input').addEventListener('change', e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const byFilename = {};
+        files.forEach(f => {
+          if (!f.name.startsWith('._')) byFilename[f.name.toLowerCase()] = f;
+        });
+
+        let matched = 0;
+        ALL_EXHIBITS.forEach(it => {
+          const file = byFilename[it.filename.toLowerCase()];
+          if (file) {
+            matched++;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              applyImageToExhibit(it.id, img, url);
+              if (document.getElementById('curator-slot-select').value === it.id) {
+                document.getElementById('curator-preview-img').src = url;
+              }
+            };
+            img.src = url;
+          }
+        });
+        showToast(matched > 0 ? `Loaded ${matched} real photos onto the museum exhibits!` : 'No matching filenames found in selected folder.');
+        e.target.value = '';
+      });
+
+      // Single image upload
+      document.getElementById('curator-file-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const id = document.getElementById('curator-slot-select').value;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          applyImageToExhibit(id, img, url);
+          document.getElementById('curator-preview-img').src = url;
+          showToast(`Updated exhibit with "${file.name}"`);
+        };
+        img.src = url;
+        e.target.value = '';
+      });
+
+      // Save Plaque Metadata
+      document.getElementById('btn-curator-apply').addEventListener('click', () => {
+        const id = document.getElementById('curator-slot-select').value;
+        const entry = exhibitRegistry[id];
+        if (!entry) return;
+        entry.item.title = document.getElementById('curator-title').value.trim() || entry.item.title;
+        entry.item.artist = document.getElementById('curator-artist').value.trim() || entry.item.artist;
+        entry.item.medium = document.getElementById('curator-medium').value.trim() || entry.item.medium;
+        entry.item.year = document.getElementById('curator-year').value.trim() || entry.item.year;
+        entry.item.description = document.getElementById('curator-desc').value.trim() || entry.item.description;
+
+        const newTex = makePlaqueTexture(entry.item);
+        if (Array.isArray(entry.plaqueMesh.material)) {
+          entry.plaqueMesh.material[4].map = newTex;
+          entry.plaqueMesh.material[4].needsUpdate = true;
+        } else {
+          entry.plaqueMesh.material.map = newTex;
+          entry.plaqueMesh.material.needsUpdate = true;
+        }
+        populateCuratorSelect();
+        document.getElementById('curator-slot-select').value = id;
+        showToast(`Saved plaque for "${entry.item.title}"`);
+      });
+
+      document.getElementById('btn-curator-goto').addEventListener('click', () => {
+        const id = document.getElementById('curator-slot-select').value;
+        closeCuratorDrawer();
+        glideToExhibit(id);
+      });
+
+      // Quality Toggle (Eco 1.0x vs Smooth 1.25x)
+      const setQuality = (cap, isEco) => {
+        currentPixelRatioCap = cap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+        document.getElementById('btn-qual-eco').className = isEco ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-stone-950 transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-stone-300 hover:text-white transition';
+        document.getElementById('btn-qual-smooth').className = !isEco ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-stone-950 transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-stone-300 hover:text-white transition';
+        showToast(isEco ? 'Eco Mode enabled (1.0x resolution)' : 'Smooth Mode enabled (1.25x resolution)');
+      };
+      document.getElementById('btn-qual-eco').addEventListener('click', () => setQuality(1.0, true));
+      document.getElementById('btn-qual-smooth').addEventListener('click', () => setQuality(1.25, false));
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    /*************************************************************************
+     * 12. HOVER HIGHLIGHT, MOVEMENT & 60 FPS ANIMATION LOOP
+     *************************************************************************/
+    let hoverFrameSkip = 0;
+    function updateHoverHighlight() {
+      // Run raycast every 3rd frame to keep CPU ultra-light
+      if (++hoverFrameSkip % 3 !== 0) return;
+
+      const container = document.getElementById('canvas-container');
+      const tooltip = document.getElementById('hover-tooltip');
+      if (!museumEntered || isDragging || activeInspectId) {
+        if (hoveredId && exhibitRegistry[hoveredId]) {
+          exhibitRegistry[hoveredId].highlightMesh.material.opacity = 0;
+          hoveredId = null;
+          tooltip.style.opacity = '0';
+          container.classList.remove('hovering-art');
+        }
+        return;
+      }
+
+      raycaster.setFromCamera(isPointerLocked ? new THREE.Vector2(0, 0) : pointerNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const newId = (hits.length > 0 && hits[0].distance < 11) ? hits[0].object.userData.exhibitId : null;
+
+      if (newId !== hoveredId) {
+        if (hoveredId && exhibitRegistry[hoveredId]) exhibitRegistry[hoveredId].highlightMesh.material.opacity = 0;
+        hoveredId = newId;
+        if (hoveredId && exhibitRegistry[hoveredId]) {
+          exhibitRegistry[hoveredId].highlightMesh.material.opacity = 0.85;
+          document.getElementById('hover-tooltip-title').textContent = exhibitRegistry[hoveredId].item.title;
+          tooltip.style.opacity = '1';
+          container.classList.add('hovering-art');
+        } else {
+          tooltip.style.opacity = '0';
+          container.classList.remove('hovering-art');
+        }
+      }
+    }
+
+    function updateMovement(dt) {
+      if (transition) {
+        transition.elapsed += dt;
+        const t = Math.min(1, transition.elapsed / transition.duration);
+        const e = smoothstep(t);
+        player.pos.lerpVectors(transition.startPos, transition.endPos, e);
+        player.yaw = lerpAngle(transition.startYaw, transition.endYaw, e);
+        player.pitch = THREE.MathUtils.lerp(transition.startPitch, transition.endPitch, e);
+        if (t >= 1) transition = null;
+        return;
+      }
+      if (autoTour.active) { updateAutoTour(dt); return; }
+
+      const f = (keys.w || keys.up || touchMove.forward ? 1 : 0) - (keys.s || keys.down || touchMove.backward ? 1 : 0);
+      const r = (keys.d || keys.right || touchMove.right ? 1 : 0) - (keys.a || keys.left || touchMove.left ? 1 : 0);
+      if (f !== 0 || r !== 0) {
+        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const rgt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const dir = new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(rgt, r).normalize();
+        const step = player.speed * dt;
+        const nx = player.pos.x + dir.x * step, nz = player.pos.z + dir.z * step;
+        if (!isPositionBlocked(nx, player.pos.z)) player.pos.x = nx;
+        if (!isPositionBlocked(player.pos.x, nz)) player.pos.z = nz;
+        player.bobTime += dt * 9.0;
+        player.pos.y = 1.65 + Math.sin(player.bobTime) * 0.022;
+      } else {
+        player.pos.y = THREE.MathUtils.lerp(player.pos.y, 1.65, dt * 8);
+      }
+    }
+
+    function updateFpsCounter() {
+      fpsFrames++;
+      const now = performance.now();
+      if (now - fpsLastTime >= 750) {
+        currentFps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+        fpsFrames = 0;
+        fpsLastTime = now;
+        const badge = document.getElementById('fps-badge');
+        badge.textContent = `${currentFps} FPS`;
+        document.getElementById('perf-fps-detail').textContent = `Live: ${currentFps} FPS • Pixel Ratio ${currentPixelRatioCap}x`;
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) { clock.getDelta(); return; }
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Gentle low-cost ceiling fan rotation
+      for (let i = 0; i < ceilingFans.length; i++) ceilingFans[i].rotation.y += dt * 1.1;
+
+      if (museumEntered) {
+        updateMovement(dt);
+        updateRoomIndicator();
+        updateHoverHighlight();
+        updateFpsCounter();
+        camera.position.copy(player.pos);
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+      } else {
+        const t = clock.elapsedTime * 0.18;
+        camera.position.set(Math.sin(t) * 0.7, 1.75, 16.0);
+        camera.rotation.set(-0.02, Math.sin(t * 0.7) * 0.1, 0);
+      }
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      try {
+        initScene();
+        bindEvents();
+        animate();
+      } catch (err) {
+        console.error('Museum init error:', err);
+      }
+    };
+  </script>
+</body>
+</html>
